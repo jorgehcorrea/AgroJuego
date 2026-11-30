@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f2a1d">
+<title>Doctor de Cultivos</title>
+<meta name="description" content="Juego para aprender qué producto usar y cuándo contra Botrytis, oidio, mildeo, ácaros, thrips y minador.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0f2a1d;color:#eaf6ee;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.35}
+#app{max-width:520px;margin:0 auto;padding:16px 14px 40px;min-height:100vh}
+h1{font-size:26px;margin:6px 0 2px}
+h2{font-size:20px;margin:0 0 8px}
+.sub{color:#a9c9b5;font-size:15px}
+.card{background:#17382a;border-radius:16px;padding:14px;margin:12px 0}
+.btn{display:block;width:100%;text-align:left;background:#1f4a37;color:#eaf6ee;border:2px solid transparent;border-radius:14px;padding:14px;margin:9px 0;font-size:17px;font-family:inherit;min-height:56px;cursor:pointer}
+.btn:active{transform:scale(.98)}
+.btn small{display:block;color:#a9c9b5;font-size:13px;margin-top:2px}
+.btn.ok{background:#1f7a3c;border-color:#8be28b}
+.btn.bad{background:#7a2a2a;border-color:#ff9a9a;animation:sh .3s}
+.btn.dim{opacity:.55}
+.btn.main{background:#8be28b;color:#0f2a1d;font-weight:700;text-align:center}
+.btn.ghost{background:transparent;border-color:#2c5f47;text-align:center}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#a9c9b5}
+.bar{height:8px;background:#0f2a1d;border-radius:6px;overflow:hidden;margin:8px 0}
+.bar>i{display:block;height:100%;background:#8be28b;transition:width .3s}
+.q{font-size:20px;font-weight:650;margin:6px 0}
+.symp{background:#102f22;border-left:4px solid #8be28b;padding:10px 12px;border-radius:8px;margin:8px 0;font-size:17px}
+.fb{background:#102f22;border-radius:12px;padding:12px;margin-top:10px;font-size:15px}
+.fb b{color:#8be28b}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:8px 0}
+.chip{flex:0 0 auto;background:#1f4a37;border:2px solid transparent;color:#eaf6ee;border-radius:20px;padding:8px 14px;font-size:15px;font-family:inherit}
+.chip.on{background:#8be28b;color:#0f2a1d;font-weight:700}
+input[type=search]{width:100%;padding:12px;border-radius:12px;border:2px solid #2c5f47;background:#102f22;color:#eaf6ee;font-size:16px;font-family:inherit}
+.row b{font-size:18px}
+.tag{display:inline-block;background:#0f2a1d;border-radius:8px;padding:2px 8px;margin:3px 4px 0 0;font-size:13px;color:#cfe8d6}
+.stars{font-size:38px;text-align:center;margin:6px 0}
+.big{font-size:44px;text-align:center;font-weight:800;color:#8be28b}
+.foot{font-size:12.5px;color:#7fa38d;margin-top:22px}
+.lnk{display:inline-block;margin-top:8px;padding:8px 12px;border-radius:10px;background:#0f2a1d;color:#8be28b;text-decoration:none;font-size:15px;border:1px solid #2c5f47}
+.mode{display:flex;gap:12px;align-items:center}
+.mode .e{font-size:30px}
+.tag.rk.alto{background:#7a2a2a}.tag.rk.medio{background:#6b5a1a}.tag.rk.bajo{background:#1f6b3a}
+.gal{display:flex;gap:8px;overflow-x:auto;margin:10px 0 4px}
+.slot{flex:0 0 150px;background:#102f22;border:1px dashed #2c5f47;border-radius:12px;padding:8px;font-size:13px}
+.slot img{width:100%;height:90px;object-fit:cover;border-radius:8px}
+.slot .ph{height:60px;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:.6}
+.slot .cap{font-weight:600;margin-top:4px}.slot .ref{color:#8be28b;margin-top:3px}
+.cred{font-size:12px;color:#7fa38d;margin-top:4px}.cred a{color:#8be28b}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===================== DATOS (tabla CEM Seeds) ===================== */
+const SCP="SISTEMICO/CURATIVO/PROTECTANTE";
+const SECS=[
+{id:"bot",short:"Botrytis",name:"Fungicidas para Botrytis",e:"🍇",kind:"Hongo (moho gris)",
+ tip:"Botrytis ataca flores y botones con humedad alta. Los protectantes se aplican ANTES de la infección; los sistémicos/curativos cuando ya hay síntomas. Alterna grupos químicos.",
+ symp:["Moho gris y polvoso sobre pétalos y botones; manchas marrones húmedas tras días nublados y lluviosos.","Botones florales que se pudren y se cubren de pelusa gris; el invernadero está cerrado y poco ventilado."],
+ rows:[
+["BOSCALID","CANTUS","CARBOXAMIDA",SCP,"1 gr"],
+["CARBENDAZIM","BAVISTIN","BENZIMIDAZOL",SCP,"1 cc"],
+["CYPRODINIL/ FLUDIOXONIL","SWITCH","ANILINOPYRIMIDINA/FENILPIRASOL",SCP,"0.8 gr"],
+["CHLOROTHALONIL","DACONIL","CLORONITRILO","PROTECTANTE","2 cc"],
+["IMINOCTADINE","SANYSTAR","GUINIDINE","PROTECTANTE","0.8 cc"],
+["IPRODIONE","IPPON","DICARBOXIMIDA","PROTECTANTE","2 cc"],
+["PROCHLORAZ","SPORTAK","IMIDAZOL","PROTECTANTE/ERRADICANTE","0.7 cc"],
+["PYRIMETHANIL","SCALA","ANILINOPYRIMIDINA","PROTECTANTE/ERRADICANTE","1.25 cc"],
+["TEBUCONAZOLE/ FENHEXAMID","TELDOR COMBI","TRIAZOL/ HIDROXYANILIDAS",SCP,"1.25 cc"],
+["THIOFANATO METIL","THIOFIN","BENZIMIDAZOL",SCP,"0.8 cc"],
+["THIRAM/CARBOXIN","CARBOVAX","DITIOCARBAMATO/ CARBOXAMIDAS","PROTECTANTE","1 cc"],
+["FLUOPYRAN, PYRIMETHANIL","LUNA TRANQUILITY","",SCP,"0.8 cc"],
+["THIABENDAZOL","MERTECT","BENZIMIDAZOL",SCP,"1 cc"]]},
+{id:"oid",short:"Oidium",name:"Fungicidas para Oidium",e:"🤍",kind:"Hongo (polvo blanco)",
+ tip:"El oidio es el 'polvo blanco' sobre la hoja. Incluye biopesticidas (Bacillus) de contacto para presión baja y fungicidas sistémicos/curativos para brotes establecidos.",
+ symp:["Polvo blanco como harina sobre hojas y tallos; las hojas jóvenes se enrollan.","Capa blanquecina que se borra con el dedo, en días cálidos y noches frescas."],
+ rows:[
+["ACETATO DODEMORPH","MELTATOX","MORFOLINA","SISTEMICO","2 cc"],
+["AZOXIESTROBINA","AMISTAR","STROBIRULINA",SCP,"0.4 gr"],
+["Bacillus subtilis","RHAPSODY","BIOPESTICIDA","CONTACTO","2 cc"],
+["Bacillus pumilus","SONATA","BIOPESTICIDA","CONTACTO","2 cc"],
+["BUPIRIMATO","NIMROD","PYRIMIDINOL",SCP,"2 cc"],
+["ISOPYRASAN","SUNJET","PYRAZOLE/ 4CARBOXAMIDA",SCP,"0.7"],
+["FENARIMOL","RUBIGAN","PYRIMIDINE",SCP,"0.5 cc"],
+["KRESOXIM METIL","STROBY","STROBIRULINA",SCP,"0.3 gr"],
+["METRAFENONE","VIVANDO","BENZOPHENONE","PROTECTANTE CURATIVO","0.7 cc"],
+["TRIFLUMIZOL","TRIFMINE","IMIDAZOL","PREVENTIVO","1 cc"],
+["PENCONAZOL","TOPAS","TRIAZOL",SCP,"0.4 cc"],
+["POLYOXIN","POLYOXIN","BIOPESTICIDA",SCP,"0.5 g"]]},
+{id:"mil",short:"Mildeo velloso",name:"Mildeo velloso",e:"🌫️",kind:"Oomiceto (falso mildiu)",
+ tip:"El mildeo velloso se parece a un hongo pero se maneja con otros grupos (fenilamidas, morfolinas, fosfonatos, mandelamidas...). Mira el ENVÉS de la hoja.",
+ symp:["Manchas amarillas por el haz de la hoja y vellosidad gris-violácea por el envés; humedad alta y noches frías.","Hojas con manchas angulares amarillas que se necrosan; por debajo hay un 'moho' ceniciento."],
+ rows:[
+["AZOXYSTROBIN","AMISTAR","ESTROBILURINA","SISTEMICO/PROTECTANTE","0.4 gr"],
+["METALAXIL/MANCOZEB","RIDOMIL GOLD","FENILAMIDAS","CONTACTO/PROTECTANTE","1.25 gr"],
+["DIMETHOMORPH","FORUM","MORFOLINA","SISTEMICO/PROTECTANTE","1 cc"],
+["ETHABOXAM","ETHOFIN","TRIAZOL CARBOXAMIDE","SISTEMICO/PROTECTANTE","1.5 cc"],
+["DIMETHOMORPH/AMETOCTRADIN","ZAMPRO","PIRIMIDILAMINA","SISTEMICO/PROTECTANTE/CURATIVO","0.5 cc"],
+["IPROVALICARB","INVENTO","CARBAMATO/","SISTEMICO/PROTECTANTE/CURATIVO/ERRADICANTE","1.5 g"],
+["METALAXIL","METALICC","FENILAMIDA","SISTEMICO/PROTECTANTE/CURATIVO","1 cc"],
+["FOSETYL-ALUMINIO","MILDEX/ALIETE","ETHYLFOSFONATO","SISTEMICO","1 gr"],
+["FENAMIDONE","MILDEX/CONSENTO","IMIDAZOLE","PROTECTANTE/CURATIVO","1 g"],
+["PROPAMOCARB","PREVICUR","CARBAMATO","SISTEMICO","2.0 cc"],
+["MANDIPROPAMID","REVUS","MANDELAMIDA","CONTACTO/TRANSLAMINAR","0.7 cc"]]},
+{id:"aca",short:"Ácaros",name:"Acaricidas",e:"🕷️",kind:"Ácaro (araña roja)",
+ tip:"Los ácaros no son insectos: se controlan con acaricidas. Todos los de la lista actúan por contacto e ingestión, así que la cobertura del envés es clave y conviene rotar grupos.",
+ symp:["Punteado amarillo muy fino en la hoja, telaraña en el envés y hojas bronceadas; ambiente caliente y seco.","Hojas con aspecto polvoriento, plantas que pierden vigor y diminutos puntos móviles bajo la lupa."],
+ rows:[
+["ABAMECTINA","NEW MECTIN","AVERMECTINA","0.3 cc"],
+["ACEQUINOCYL","KANAMITE","NAFTOLQUINONAS","0.4 cc"],
+["AMITRAZ","MITAC","TRIAZAPENTADIENO","2 cc"],
+["ACRINATINE","RUFAST","PIRETROIDE","0.5 cc"],
+["BIFENAZATE","FLORAMITE","CARBAZATE","0.25 gr"],
+["CLOFENTEZINA","ACARISTOP","TETRACINA","0.4 cc"],
+["CLORFENAPYR","SUNFIRE","PIRROLES","0.3 cc"],
+["DIAFENTIURON","POLO","THIOUREA","1.2 cc"],
+["FLUFENZINE","FLUMITE","TETRACINA","0.5 cc"],
+["HEXITIAZOX","NISSORUN","CARBOXAMIDE","0.5 gr"],
+["MILBEMECTIN","MILBECNOCK","MILBEMECTINA","0.7 cc"],
+["CYENOPYRAFEN","STARMITE","PIRAZOLES","0.35 cc"]].map(r=>[r[0],r[1],r[2],"CONTACTO E INGESTION",r[3]])},
+{id:"thr",short:"Thrips",name:"Thrips",e:"🦟",kind:"Insecto (raspador de flores)",
+ tip:"Los thrips se esconden dentro de la flor y el botón. La lista mezcla contacto/ingestión y algunos con acción sistémica; rotar grupos (piretroides, neonicotinoides, nereistoxinas, biopesticidas) evita resistencia.",
+ symp:["Rayas plateadas en pétalos y hojas, puntitos negros (excrementos) y flores deformes.","Insectos diminutos y alargados dentro de la flor; los botones abren con manchas y cicatrices."],
+ rows:[
+["AZARIDACHITINA","NEEM X","BIOPESTICIDA","CONTACTO/INGESTION","1.5 cc"],
+["PYRIDALYL","PLEO","","CONTACTO/INGESTION/SIST","0.3 cc"],
+["DELTAMETRINA","DECIS","PIRETROIDE","CONTACTO/INGESTION","0.5 cc"],
+["FIPRONIL","CAZADOR","FENILPIRAZOL","CONTACTO/INGESTION","0.12 gr"],
+["LAMDACIALOTRINA","KARATE","PIRETRIODE","CONTACTO/INGESTION","0.8 cc"],
+["METHIOCARB","MESUROL","CARBAMATO","CONTACTO/INGESTION","0.8 cc"],
+["THIAMETOXAN","ACTARA","NEONICOTINOIDE","CONTACTO/INGESTION","0.3 gr"],
+["SPINOSAD","TRACER","BIOPESTICIDA","CONTACTO/INGESTION","0.15 cc"],
+["CARTAP","PADAN","NEREISTOXINA","CONTACTO/INGESTION","1 gr"],
+["THIOCYCLANHYDROGENOXALATO","EVISECT","NEREISTOXINA","CONTACTO/INGESTION/SIST","0.5 gr"]]},
+{id:"min",short:"Minador / mosca blanca / áfidos",name:"Minador, mosca blanca y áfidos",e:"🐛",kind:"Insectos chupadores y minadores",
+ tip:"Aquí el modo de acción importa: los sistémicos (como imidacloprid o ciromazina) llegan al insecto dentro o debajo de la hoja; los de contacto/ingestión necesitan buena cobertura.",
+ symp:["Galerías serpenteantes (minas) dentro de las hojas.","Una nube de mosquitas blancas sale al mover la planta; hojas pegajosas con melaza.","Colonias de insectos pequeños en brotes tiernos, hojas enrolladas y fumagina negra."],
+ rows:[
+["ABAMECTINA","VERTIMEC","ABAMECTINA","TRASLAMINAR","0.3 cc"],
+["ACEFATO","ORTHENE","ORGANOFOSFORADO","CONTACTO/INGESTION/SIST","0.8 g"],
+["CIROMAZINA","TRIGARD","CIROMAZINAS","SISTEMICO","0.3 g"],
+["DIAZINON","DIAZOL","ORGANOFOSFORADO","CONTACTO/INGESTION","1 cc"],
+["IMIDACLOPRID","CONFIDOR","NEONICOTINOIDE","SISTEMICO","0.3 cc"],
+["LAMDACIALOTRINA","KARATE","PIRETRIODE","CONTACTO/INGESTION","0.8 cc"],
+["THIOCYCLANHYDROGENOXALATO","EVISECT","NEREISTOXINA","CONTACTO/INGESTION/SIST","0.5 gr"],
+["TIAMETOXAN","ACTARA","NEONICOTINOIDE","CONTACTO/INGESTION/SIST","0.3 g"]]}
+];
+const ALL=[];
+SECS.forEach(s=>{s.rows=s.rows.map(r=>{const o={sec:s,ing:r[0],com:r[1],grp:r[2],mod:r[3],dos:r[4],key:s.id+"|"+r[1]+"|"+r[0]};ALL.push(o);return o;});});
+
+
+/* ===================== RESISTENCIA: FRAC / IRAC ===================== */
+/* Códigos y riesgo según listas FRAC (fungicidas) e IRAC v11.5 (insecticidas/acaricidas). Riesgo FRAC: "Medium to high"->medio, "Low to medium"->bajo. IRAC no publica riesgo. */
+const MOA={
+CANTUS:["FRAC",["7"],"medio"],BAVISTIN:["FRAC",["1"],"alto"],SWITCH:["FRAC",["9","12"],"medio"],DACONIL:["FRAC",["M5"],"bajo"],SANYSTAR:["FRAC",["M7"],"bajo"],
+IPPON:["FRAC",["2"],"medio"],SPORTAK:["FRAC",["3"],"medio"],SCALA:["FRAC",["9"],"medio"],"TELDOR COMBI":["FRAC",["3","17"],"medio"],THIOFIN:["FRAC",["1"],"alto"],
+CARBOVAX:["FRAC",["M3","7"],"medio"],"LUNA TRANQUILITY":["FRAC",["7","9"],"medio"],MERTECT:["FRAC",["1"],"alto"],
+MELTATOX:["FRAC",["5"],"bajo"],AMISTAR:["FRAC",["11"],"alto"],RHAPSODY:["FRAC",["44"],"bajo"],NIMROD:["FRAC",["8"],"medio"],SUNJET:["FRAC",["7"],"medio"],
+RUBIGAN:["FRAC",["3"],"medio"],STROBY:["FRAC",["11"],"alto"],VIVANDO:["FRAC",["50"],"medio"],TRIFMINE:["FRAC",["3"],"medio"],TOPAS:["FRAC",["3"],"medio"],POLYOXIN:["FRAC",["19"],"medio"],
+"RIDOMIL GOLD":["FRAC",["4","M3"],"alto"],FORUM:["FRAC",["40"],"bajo"],ETHOFIN:["FRAC",["22"],"bajo"],ZAMPRO:["FRAC",["40","45"],"medio"],INVENTO:["FRAC",["40"],"bajo"],
+METALICC:["FRAC",["4"],"alto"],"MILDEX/ALIETE":["FRAC",["P07"],"bajo"],"MILDEX/CONSENTO":["FRAC",["11"],"alto"],PREVICUR:["FRAC",["28"],"bajo"],REVUS:["FRAC",["40"],"bajo"],
+"NEW MECTIN":["IRAC",["6"],null],KANAMITE:["IRAC",["20B"],null],MITAC:["IRAC",["19"],null],RUFAST:["IRAC",["3A"],null],FLORAMITE:["IRAC",["20D"],null],ACARISTOP:["IRAC",["10A"],null],
+SUNFIRE:["IRAC",["13"],null],POLO:["IRAC",["12A"],null],FLUMITE:["IRAC",["10A"],null],NISSORUN:["IRAC",["10A"],null],MILBECNOCK:["IRAC",["6"],null],STARMITE:["IRAC",["25A"],null],
+"NEEM X":["IRAC",["UN"],null],PLEO:["IRAC",["UN"],null],DECIS:["IRAC",["3A"],null],CAZADOR:["IRAC",["2B"],null],KARATE:["IRAC",["3A"],null],MESUROL:["IRAC",["1A"],null],
+ACTARA:["IRAC",["4A"],null],TRACER:["IRAC",["5"],null],PADAN:["IRAC",["14"],null],EVISECT:["IRAC",["14"],null],VERTIMEC:["IRAC",["6"],null],ORTHENE:["IRAC",["1B"],null],
+TRIGARD:["IRAC",["17"],null],DIAZOL:["IRAC",["1B"],null],CONFIDOR:["IRAC",["4A"],null]};
+ALL.forEach(o=>{const m=MOA[o.com];if(m){o.t=m[0];o.c=m[1];o.risk=m[2];}});
+const RK={alto:"🔴 Alto",medio:"🟡 Medio",bajo:"🟢 Bajo"};
+const cstr=r=>r.c?r.t+" "+r.c.join(" + "):"sin código verificado";
+const tagMoa=r=>r.c?`<span class="tag">${esc(cstr(r))}</span>${r.risk?`<span class="tag rk ${r.risk}">Riesgo ${RK[r.risk]}</span>`:""}`:`<span class="tag">Sin código verificado</span>`;
+const sameC=(a,b)=>!!(a.c&&b.c&&a.c.some(x=>b.c.includes(x)));
+const RISKNOTE="Semáforo de resistencia (FRAC): 🔴 alto = benzimidazoles, estrobilurinas, fenilamidas; 🟡 medio = SDHI, anilinopirimidinas, DMI (triazoles/imidazoles), dicarboximidas; 🟢 bajo = multisitio (cobre, azufre, clorotalonil, ditiocarbamatos). Los de riesgo alto se usan poco y alternados o en mezcla con uno de riesgo bajo (Tronsmo cap. 16). Códigos según listas FRAC/IRAC: pueden actualizarse, verifícalos en frac.info e irac-online.org.";
+
+/* ===================== GALERÍA DE REFERENCIAS ===================== */
+/* Cada ficha: hasta 3 espacios {cap, ref, img?, auth?, lic?, url?}. Sin img => chip de referencia. Las figuras de los libros NO se reproducen. Solo añade img con licencia abierta verificada (autor + licencia + enlace). */
+const GAL={
+bot:[{cap:"Moho gris sobre flor y botón",ref:"Tronsmo, fig. 4.15 (PDF 79)"},{cap:"Ciclo y síntomas de Botrytis",ref:"Agrios, Botrytis (PDF 375–377)"}],
+oid:[{cap:"Polvo blanco sobre la hoja",ref:"Agrios, oidios (PDF 315)"}],
+mil:[{cap:"Mancha por el haz y vellosidad por el envés",ref:"Tronsmo, figs. 5.8–5.9 (PDF 105–106)"},{cap:"Mildiu: síntomas y ciclo",ref:"Agrios (PDF 298–303)"}],
+aca:[{cap:"Punteado y telaraña de araña roja",ref:"Tomatoes, ácaros (PDF 221–224)"}],
+thr:[{cap:"Daño y raspado de thrips",ref:"Tomatoes, thrips (PDF 228–229)"}],
+min:[{cap:"Minas de minador",ref:"Tomatoes, minadores (PDF 230–231)"},{cap:"Mosca blanca y melaza",ref:"Tomatoes (PDF 225–227)"}],
+n:[{cap:"Amarillo parejo en hojas viejas",ref:"Agrios, fig. 10-7 N en tabaco (PDF 256–259)"}],
+p:[{cap:"Tonos morados en hojas viejas",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+k:[{cap:"Borde quemado en hoja baja",ref:"Agrios, fig. 10-7 K en tomate y alfalfa (PDF 256–259)"}],
+ca:[{cap:"Pudrición apical del fruto",ref:"Agrios, fig. 10-7 BER en tomate (PDF 256–259)"}],
+mg:[{cap:"Clorosis entre nervaduras en hoja vieja",ref:"Agrios, fig. 10-7 Mg en arce (PDF 256–259)"}],
+s:[{cap:"Pálido parejo, parecido a N",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+fe:[{cap:"Hoja joven amarilla con venas verdes",ref:"Agrios, fig. 10-7 Fe en durazno (PDF 256–259)"},{cap:"Clorosis por cal y pH alto",ref:"Marschner, sec. 16.5 (PDF 648–651)"}],
+mn:[{cap:"Moteado entre nervaduras",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+zn:[{cap:"Roseta con entrenudos cortos",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+b:[{cap:"Muerte del punto de crecimiento",ref:"Agrios, fig. 10-8 boro (PDF 256–259)"}],
+cu:[{cap:"Puntas jóvenes pálidas y torcidas",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+mo:[{cap:"Hojas deformes en copa",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
+ag_ex:[{cap:"Marchitez con sustrato empapado",ref:"Agrios, fig. 10-5 agua (PDF 250–251)"}],
+ag_fa:[{cap:"Bordes secos y hojas enrolladas",ref:"Agrios, fig. 10-5 agua (PDF 250–251)"}]
+};
+function gal(k){
+  const g=GAL[k];if(!g||!g.length)return"";
+  return `<div class="gal">${g.slice(0,3).map(s=>`<div class="slot">${s.img?`<img src="${esc(s.img)}" alt="${esc(s.cap)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:`<div class="ph">📷</div>`}<div class="cap">${esc(s.cap)}</div><div class="ref">📚 ${esc(s.ref)}</div>${s.img?`<div class="cred">${esc(s.auth||"")} · ${esc(s.lic||"")}${s.url?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">fuente</a>`:""}</div>`:""}</div>`).join("")}</div><div class="cred">Referencias para consultar en el libro; las figuras no se reproducen aquí. Para añadir imágenes usa solo licencia abierta, con autor, licencia y enlace.</div>`;
+}
+
+/* ===================== ÁRBOL DE DIAGNÓSTICO (Marschner, tabla 12.1) ===================== */
+const TREE={
+s0:{q:"¿El síntoma es simétrico y en gradiente? (hojas del mismo nivel parecidas, cambiando poco a poco de viejas a nuevas)",o:[["Sí, parejo y simétrico","s1"],["No: manchas irregulares, solo algunas plantas o un lado, con moho, bichos o telarañas","R_pat"],["Marchitez general: sustrato muy seco o empapado","R_agua"]]},
+s1:{q:"¿Dónde aparece primero?",o:[["Hojas viejas y maduras (abajo)","s2"],["Hojas jóvenes y brote (arriba)","s3"]]},
+s2:{q:"Hojas viejas: ¿qué ves?",o:[["Amarillo (clorosis) parejo","R_n"],["Amarillo entre nervaduras o moteado","R_mg"],["Puntas y bordes quemados","R_k"],["Tejido muerto entre nervaduras","R_mg"],["Manchas pequeñas café dispersas (posible exceso)","R_mntox"]]},
+s3:{q:"Hojas jóvenes y ápice: ¿qué ves?",o:[["Amarillo parejo (toda la hoja pálida)","R_fe"],["Amarillo entre nervaduras o moteado","R_zn"],["Puntas quemadas o puntos de crecimiento muertos","R_ca"],["Hojas deformes (retorcidas, en copa, enroscadas)","R_mo"]]}
+};
+const TRES={
+R_n:{t:"Nitrógeno (N); a veces azufre (S)",ids:["n","s"],note:"Si el nitrógeno no lo corrige, sospecha azufre. Revisa también exceso de agua."},
+R_mg:{t:"Magnesio (Mg); a veces manganeso (Mn)",ids:["mg","mn"],note:"El exceso de potasio o calcio puede bloquear el magnesio."},
+R_k:{t:"Potasio (K)",ids:["k"],note:"Marschner también ubica en este patrón el exceso de boro o de sales (daño por aspersión). Si hay sales altas o aplicaste algo reciente, sospecha eso antes."},
+R_mntox:{t:"Toxicidad de manganeso (Mn); a veces boro (B)",ids:[],note:"Es un exceso, no una falta. Mn tóxico y Mg deficiente pueden coexistir en suelos ácidos y encharcados."},
+R_fe:{t:"Hierro (Fe); a veces azufre (S)",ids:["fe","s"],note:"Marschner lo lista como clorosis pareja en hojas jóvenes, pero Tomatoes lo describe entre nervaduras. Muchas veces no falta Fe: es pH alto o bicarbonatos (clorosis inducida por cal, Marschner 16.5). Para Fe el diagnóstico visual no es fiable: confirma con análisis foliar."},
+R_zn:{t:"Zinc (Zn); a veces manganeso (Mn)",ids:["zn","mn"],note:"Si ves roseta con entrenudos cortos, apunta a Zn. Alto fósforo, calcio o bicarbonato reducen el zinc. Hierro también puede verse entre nervaduras: revisa pH."},
+R_ca:{t:"Calcio, boro o cobre (Ca, B, Cu)",ids:["ca","b","cu"],note:"Ca se mueve con la transpiración: riegos irregulares y humedad alta lo agravan. Boro mata el punto de crecimiento; cobre tuerce las puntas."},
+R_mo:{t:"Molibdeno (Mo); a veces zinc o boro",ids:["mo","zn","b"],note:"Marschner lo ubica en deformaciones de hojas jóvenes; otras fuentes lo describen primero en hojas más viejas, parecido al N. Es más común con pH bajo."},
+R_pat:{t:"Probablemente plaga o enfermedad, no nutricional",ids:[],note:"Los síntomas nutricionales son simétricos. Mira la pestaña de cada problema (Botrytis, oidio, mildeo, ácaros, thrips, minador) y busca el agente.",sec:true},
+R_agua:{t:"Problema de agua (exceso o falta)",ids:["ag_ex","ag_fa"],note:"Revisa primero el sustrato: seco y duro = falta; empapado y con mal olor = exceso."}
+};
+let TP=["s0"];
+function tp(id){TP.push(id);bookList();}
+function tback(){if(TP.length>1)TP.pop();bookList();}
+function treset(){TP=["s0"];bookList();}
+function treeHTML(){
+  const last=TP[TP.length-1];
+  const intro=`<div class="card"><h2>🌳 Árbol de diagnóstico</h2><div class="sub">Basado en la tabla 12.1 de Marschner (diagnóstico visual): primero la edad de la hoja, luego el tipo de síntoma. Antes de fertilizar revisa pH, sales (CE), agua, raíces y agroquímicos recientes, y confirma con análisis foliar o de sustrato.</div></div>`;
+  let body;
+  if(last.startsWith("R_")){
+    const r=TRES[last];
+    body=`<div class="card"><div class="sub">Resultado</div><div class="q">${esc(r.t)}</div><div class="fb">${esc(r.note)}</div>${r.ids.length?r.ids.map(i=>nutCard(NBYID[i])).join(""):""}${r.sec?`<button class="btn ghost" onclick="BK.sec='bot';book()">Ir a los problemas del cultivo</button>`:""}</div>`;
+  }else{
+    const n=TREE[last];
+    body=`<div class="card"><div class="q">${esc(n.q)}</div>${n.o.map(o=>`<button class="btn" onclick="tp('${o[1]}')">${esc(o[0])}</button>`).join("")}</div>`;
+  }
+  return intro+body+`<div style="display:flex;gap:8px">${TP.length>1?`<button class="btn ghost" onclick="tback()">← Atrás</button>`:""}<button class="btn ghost" onclick="treset()">Reiniciar</button></div>`;
+}
+const TCASES=[
+{d:"Hojas viejas, amarillo parejo (clorosis uniforme).",a:"Nitrógeno (N)",ex:["Toxicidad de boro o sales"],why:"Hojas viejas + clorosis uniforme = N (a veces S). Marschner, tabla 12.1."},
+{d:"Hojas viejas, amarillo entre las nervaduras o moteado.",a:"Magnesio (Mg)",ex:[],why:"Hojas viejas + clorosis entre nervaduras = Mg (a veces Mn). Marschner, tabla 12.1."},
+{d:"Hojas viejas con tejido muerto entre las nervaduras.",a:"Magnesio (Mg)",ex:[],why:"Hojas viejas + necrosis intervenal = Mg (a veces Mn). Marschner, tabla 12.1."},
+{d:"Hojas viejas con puntas y bordes quemados; no hay exceso de sales ni aspersión reciente.",a:"Potasio (K)",ex:["Toxicidad de boro o sales"],why:"Hojas viejas + quemadura de puntas y bordes = K. El mismo patrón por exceso de B o sales exige antecedentes de exceso."},
+{d:"Hojas viejas con quemadura de bordes; el agua tiene sales altas y se aplicó boro en exceso.",a:"Toxicidad de boro o sales",ex:["Potasio (K)"],why:"El mismo patrón puede ser toxicidad de B o sales (daño por aspersión): el antecedente decide."},
+{d:"Hojas viejas con manchas pequeñas café dispersas, en sustrato ácido y encharcado.",a:"Toxicidad de manganeso (Mn)",ex:["Magnesio (Mg)"],why:"Hojas viejas + manchas = toxicidad de Mn (a veces B). Puede coexistir con deficiencia de Mg."},
+{d:"Hojas jóvenes completamente pálidas, incluso las venas.",a:"Hierro (Fe)",ex:["Zinc (Zn)"],why:"Hojas jóvenes + clorosis uniforme = Fe (a veces S). Revisa pH y bicarbonatos: puede no faltar el Fe."},
+{d:"Hojas jóvenes amarillas entre nervaduras y moteadas.",a:"Zinc (Zn)",ex:["Hierro (Fe)"],why:"Hojas jóvenes + clorosis intervenal o moteada = Zn (a veces Mn), según Marschner. Hierro también puede verse así: confirma con análisis."},
+{d:"Puntas de hojas jóvenes quemadas y puntos de crecimiento muertos.",a:"Calcio, boro o cobre (Ca, B, Cu)",ex:[],why:"Hojas jóvenes + necrosis en puntas y ápice = Ca, B o Cu. Marschner, tabla 12.1."},
+{d:"Hojas jóvenes deformes, retorcidas o en forma de copa.",a:"Molibdeno (Mo)",ex:["Calcio, boro o cobre (Ca, B, Cu)"],why:"Deformaciones en hojas jóvenes = Mo (a veces Zn o B) según Marschner; otras fuentes lo ponen en hojas viejas."}
+];
+TCASES.forEach((c,i)=>c.id=i);
+const TLABELS=[...new Set(TCASES.map(c=>c.a))];
+function qArbol(){
+  const c=wpick(TCASES,x=>"arbol|"+x.id);
+  const ds=shuffle(TLABELS.filter(l=>l!==c.a&&!c.ex.includes(l))).slice(0,3);
+  const q={key:"arbol|"+c.id,type:"Árbol de diagnóstico",q:"Según la tabla de Marschner, ¿qué sugiere este patrón?",symp:c.d,opts:[{t:c.a},...ds.map(t=>({t}))],explain:esc(c.why)};
+  return finalize(q);
+}
+
+/* ===================== NUTRICIÓN Y AGUA ===================== */
+const NG={nma:"Macroelemento",nmi:"Microelemento",nag:"Agua"};
+const NINTRO={
+ Macroelemento:"Los macroelementos (N, P, K, Ca, Mg, S) se necesitan en cantidades grandes. Regla de oro: si el síntoma aparece primero en hojas VIEJAS (abajo), el elemento es móvil (N, P, K, Mg); si aparece en hojas NUEVAS (arriba), es inmóvil o poco móvil (Ca, S...).",
+ Microelemento:"Los microelementos (Fe, Mn, Zn, B, Cu, Mo) se necesitan en cantidades pequeñas y la diferencia entre faltar y sobrar es estrecha. Muchas 'deficiencias' son en realidad un pH inadecuado o raíces dañadas, no falta del elemento.",
+ Agua:"El exceso y la falta de agua pueden verse muy parecidos (marchitez, amarillo, hojas caídas). Primero revisa el sustrato: seco y duro = falta; empapado, con mal olor y hojas blandas = exceso."};
+const W_OLD="Hojas viejas (de abajo)",W_YOUNG="Hojas jóvenes y brotes";
+const NUT=[
+{id:"n",g:"Macroelemento",e:"🟡",name:"Nitrógeno (N)",w:W_OLD,img:"deficiencia de nitrógeno en plantas hojas inferiores amarillas",
+ symp:["Las hojas de abajo se ponen amarillo-verdoso pálido de forma pareja y se caen; la planta crece poco y con tallos delgados.","Plantas pequeñas y de verde claro; el amarillo avanza desde las hojas más viejas hacia arriba."],
+ tip:"Es móvil: la planta lo saca de las hojas viejas para las nuevas. Fuentes comunes: nitratos, urea, sulfato de amonio. Ojo: el amarillo en hojas bajas también lo causa el exceso de agua."},
+{id:"p",g:"Macroelemento",e:"🟣",name:"Fósforo (P)",w:W_OLD,img:"deficiencia de fósforo hojas moradas",
+ symp:["Hojas viejas de verde oscuro opaco con tonos morados o rojizos, sobre todo en bordes y envés; crecimiento lento y raíces pobres.","Plantas achaparradas con hojas inferiores moradas, más notorio con frío."],
+ tip:"Es móvil. El frío y el pH extremo reducen su absorción aunque haya fósforo en el sustrato. Fuentes: fosfato monoamónico (MAP), fosfato monopotásico (MKP)."},
+{id:"k",g:"Macroelemento",e:"🟠",name:"Potasio (K)",w:W_OLD,img:"deficiencia de potasio bordes de hojas quemados amarillos",
+ symp:["Bordes y puntas de las hojas viejas amarillos que luego se secan y se queman (café); tallos débiles.","Hojas bajas con quemadura en los bordes y manchas; flores de menor calidad."],
+ tip:"Es móvil. Fuentes: nitrato de potasio, sulfato de potasio. Se puede confundir con quemadura por sales o con falta de agua."},
+{id:"ca",g:"Macroelemento",e:"⚪",name:"Calcio (Ca)",w:W_YOUNG,img:"deficiencia de calcio quemadura de puntas hojas jóvenes",
+ symp:["Puntas y bordes de las hojas jóvenes quemados y deformes; los brotes se detienen o mueren.","Hojas nuevas arrugadas y enroscadas con bordes cafés (quemadura de puntas); botones que se secan."],
+ tip:"Es inmóvil y sube con la transpiración: humedad muy alta, riegos irregulares o exceso de potasio/amonio lo agravan. Fuente: nitrato de calcio."},
+{id:"mg",g:"Macroelemento",e:"🟢",name:"Magnesio (Mg)",w:W_OLD,img:"deficiencia de magnesio clorosis entre nervaduras",
+ symp:["Hojas viejas amarillas entre las nervaduras, que quedan verdes (clorosis intervenal); a veces con tonos rojizos.","Las hojas inferiores muestran las venas verdes sobre fondo amarillo."],
+ tip:"Es móvil. Fuentes: sulfato de magnesio (sal de Epsom), nitrato de magnesio. Un exceso de potasio o calcio puede bloquearlo."},
+{id:"s",g:"Macroelemento",e:"🍋",name:"Azufre (S)",w:null,img:"deficiencia de azufre hojas amarillo pálido",
+ symp:["Hojas de amarillo pálido parejo, muy parecido a la falta de nitrógeno; el nitrógeno no lo corrige.","Plantas pálidas y delgadas; según la especie y la intensidad se nota primero en hojas jóvenes o en todo el follaje."],
+ tip:"Su movilidad es variable: Marschner lo lista bajo hojas viejas y bajo hojas jóvenes. Se confunde con la falta de N; si el N no corrige, sospecha S. Fuentes: sulfatos (de potasio, magnesio, amonio)."},
+{id:"fe",g:"Microelemento",e:"🔩",name:"Hierro (Fe)",w:W_YOUNG,img:"deficiencia de hierro clorosis hojas jóvenes nervaduras verdes",
+ symp:["Hojas nuevas amarillas con las nervaduras verdes (clorosis intervenal); las hojas viejas siguen verdes.","Brotes jóvenes casi blanco-amarillos entre las venas; sustrato con pH alto o riego con agua dura."],
+ tip:"Es inmóvil. A menudo no falta hierro: pH alto, cal o bicarbonatos lo dejan no disponible (clorosis inducida por cal, Marschner 16.5), así que no siempre es falta real. El diagnóstico visual no es fiable para Fe: confirma con análisis foliar. Fuente: quelatos (EDDHA es el más estable con pH alto)."},
+{id:"mn",g:"Microelemento",e:"🟤",name:"Manganeso (Mn)",w:null,img:"deficiencia de manganeso manchas hojas clorosis",
+ symp:["Hojas jóvenes con amarillo entre las nervaduras y pequeñas manchas cafés; las venas quedan verdes.","Moteado amarillo y manchas necróticas diminutas en hojas jóvenes o intermedias."],
+ tip:"Su movilidad varía según la especie y la edad de la hoja. Es más común con pH alto. Parecido al hierro: la diferencia son las manchitas cafés. Fuentes: sulfato de manganeso o quelato."},
+{id:"zn",g:"Microelemento",e:"🔸",name:"Zinc (Zn)",w:W_YOUNG,img:"deficiencia de zinc hojas pequeñas entrenudos cortos",
+ symp:["Hojas nuevas pequeñas y estrechas, entrenudos muy cortos (planta en roseta) y amarillo entre las nervaduras.","Planta en roseta: entrenudos muy cortos y hojas nuevas pequeñas y estrechas."],
+ tip:"Es inmóvil. Es más frecuente con pH alto o exceso de fósforo. Fuentes: sulfato de zinc o quelato."},
+{id:"b",g:"Microelemento",e:"🔻",name:"Boro (B)",w:W_YOUNG,img:"deficiencia de boro muerte del punto de crecimiento hojas deformes",
+ symp:["Mueren los puntos de crecimiento; hojas nuevas gruesas, quebradizas y deformes; tallos agrietados.","Brotes retorcidos, yemas muertas y botones que abortan."],
+ tip:"Es inmóvil. El margen entre faltar y sobrar es muy estrecho: usa dosis bajas. Fuentes: bórax o ácido bórico."},
+{id:"cu",g:"Microelemento",e:"🔶",name:"Cobre (Cu)",w:W_YOUNG,img:"deficiencia de cobre hojas jóvenes puntas pálidas torcidas",
+ symp:["Hojas jóvenes con puntas pálidas y torcidas; brotes que se marchitan aunque haya agua.","Hojas jóvenes con puntas enroscadas, flores poco desarrolladas y brotes que se doblan."],
+ tip:"Es inmóvil y poco frecuente; aparece más en sustratos con mucha materia orgánica. Fuentes: sulfato de cobre o quelato (cuidado: en exceso es tóxico)."},
+{id:"mo",g:"Microelemento",e:"🔹",name:"Molibdeno (Mo)",w:null,img:"deficiencia de molibdeno hojas deformes bordes curvados",
+ symp:["Hojas deformes y moteadas de amarillo, con los bordes curvados hacia arriba en forma de copa; casi siempre en sustratos ácidos.","Hojas pálidas con moteado amarillo, láminas torcidas y bordes enrollados."],
+ tip:"Es el que menos se necesita; aparece más con pH bajo (ácido). Marschner lo ubica en deformaciones de hojas jóvenes; otras fuentes lo describen primero en hojas más viejas, parecido al N: la ubicación varía según la fuente. Fuente: molibdato de sodio o de amonio."},
+{id:"ag_ex",g:"Agua",e:"🌊",name:"Exceso de agua",w:null,img:"exceso de riego síntomas planta hojas amarillas raíces podridas",
+ symp:["Hojas bajas amarillas y blandas que se caen; la planta se ve marchita aunque el sustrato está empapado.","Raíces cafés o negras, blandas y con mal olor; el sustrato no se seca; hay moho o mosquitas del sustrato."],
+ tip:"Las raíces sin oxígeno no absorben agua ni nutrientes: por eso el exceso de agua imita deficiencias y favorece hongos de raíz. Revisa drenaje y peso del contenedor antes de fertilizar más."},
+{id:"ag_fa",g:"Agua",e:"🏜️",name:"Falta de agua",w:null,img:"falta de riego síntomas planta marchita hojas secas bordes",
+ symp:["Hojas crujientes y secas en los bordes, enrolladas; el sustrato está seco y duro y se separa del borde del contenedor.","Marchitez que se recupera al regar; hojas pequeñas, botones que caen y crecimiento lento."],
+ tip:"Sustrato seco = falta de agua; sustrato mojado + marchitez = exceso. Revisa primero el sustrato (peso del contenedor, dedo a 2-3 cm). Puntas secas también pueden ser sales o falta de potasio."}
+];
+const NBYID={};NUT.forEach(n=>NBYID[n.id]=n);
+function photoNut(id){const n=NBYID[id];if(!n)return"";return `<a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(n.img)}">📷 Ver fotos: ${esc(n.name)}</a>`;}
+const CONF={n:["ag_ex","s"],p:["k","ag_fa"],k:["ag_fa","mg"],ca:["b","ag_fa"],mg:["fe","k"],s:["n","fe"],fe:["mg","mn"],mn:["fe","zn"],zn:["mn","cu"],b:["ca","cu"],cu:["b","zn"],mo:["n","s"],ag_ex:["n","fe"],ag_fa:["k","ca"]};
+const W_OPTS=[W_OLD,W_YOUNG,"Todas las hojas por igual","Solo en flores y frutos"];
+function qNut(){
+  const it=wpick(NUT,x=>"nut|"+x.id);
+  const conf=(CONF[it.id]||[]).map(i=>NBYID[i]);
+  const rest=shuffle(NUT.filter(x=>x!==it&&!conf.includes(x)));
+  const ds=shuffle(conf).concat(rest).slice(0,3);
+  const q={key:"nut|"+it.id,type:"Nutrición y agua",q:"¿Qué le pasa a la planta?",symp:shuffle(it.symp)[0],
+    opts:[{t:it.name,s:it.g},...ds.map(x=>({t:x.name,s:x.g}))],
+    explain:`<b>${esc(it.name)}.</b> ${esc(it.tip)}`};
+  return finalize(q);
+}
+function qWhere(){
+  const it=wpick(NUT.filter(x=>x.w),x=>"nut|"+x.id);
+  const q={key:"nut|"+it.id,type:"Nutrición y agua",q:`¿Dónde aparece primero el síntoma de falta de ${it.name}?`,symp:null,
+    opts:W_OPTS.map(t=>({t})),explain:`<b>${esc(it.name)}:</b> primero en ${esc(it.w.toLowerCase())}. ${esc(it.tip)}`};
+  q.opts=[{t:it.w},...W_OPTS.filter(t=>t!==it.w).map(t=>({t}))];
+  return finalize(q);
+}
+const AGUA_SC=[
+ ["Planta marchita; el sustrato está seco y duro y se separa del borde del contenedor.","ag_fa"],
+ ["Planta marchita, pero el sustrato está empapado y huele mal.","ag_ex"],
+ ["Hojas de abajo amarillas y blandas; raíces oscuras y sin firmeza.","ag_ex"],
+ ["Bordes de las hojas crujientes y el contenedor pesa muy poco.","ag_fa"],
+ ["Se marchita en las horas de calor y se recupera al regar; botones que caen.","ag_fa"],
+ ["Aparece moho en el sustrato y mosquitas pequeñas; el sustrato no se seca en días.","ag_ex"]];
+function qAgua(){
+  const sc=shuffle(AGUA_SC)[0];const it=NBYID[sc[1]];
+  const labels=[it.name,NBYID[sc[1]==="ag_ex"?"ag_fa":"ag_ex"].name,"Falta de nitrógeno (N)","Falta de potasio (K)"];
+  const q={key:"nut|"+it.id,type:"Nutrición y agua",q:"¿Exceso de agua, falta de agua o un problema de nutrientes?",symp:sc[0],opts:labels.map(t=>({t})),
+    explain:`<b>${esc(it.name)}.</b> ${esc(it.tip)}`};
+  return finalize(q);
+}
+
+const IMG={bot:"Botrytis moho gris en flores rosas síntomas",oid:"oidio polvo blanco en rosas hojas síntomas",mil:"mildeo velloso en rosas envés de la hoja síntomas",aca:"ácaros araña roja daño en hojas telaraña",thr:"thrips daño en flores pétalos rayas plateadas",min:"minador de hojas galerías mosca blanca áfidos daño en hojas"};
+function photoLink(sid){const s=SECS.find(x=>x.id===sid);if(!s)return"";return `<a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(IMG[sid])}">📷 Ver fotos de ${esc(s.short)}</a>`;}
+/* ===================== UTILIDADES ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let store={xp:0,best:{},weak:{}};
+try{const s=localStorage.getItem('cd1');if(s)store=Object.assign(store,JSON.parse(s));}catch(e){}
+function save(){try{localStorage.setItem('cd1',JSON.stringify(store));}catch(e){}}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function wOf(k){return 1+2*(store.weak[k]||0);}
+function wpick(list,keyf){const w=list.map(x=>wOf(keyf(x)));let t=w.reduce((a,b)=>a+b,0),r=Math.random()*t;for(let i=0;i<list.length;i++){r-=w[i];if(r<=0)return list[i];}return list[list.length-1];}
+const pickRow=()=>wpick(ALL,x=>x.key);
+const AL={TIAMETOXAN:'THIAMETOXAN',AZOXIESTROBINA:'AZOXYSTROBIN',PIRETRIODE:'PIRETROIDE',CARBOXAMIDAS:'CARBOXAMIDA',FENILAMIDAS:'FENILAMIDA',CIROMAZINAS:'CIROMAZINA'};
+const toks=s=>(s||"").toUpperCase().split(/[\/,]/).map(x=>x.trim()).filter(Boolean).map(x=>AL[x]||x);
+const overlap=(a,b)=>{const B=new Set(toks(b));return toks(a).some(t=>B.has(t));};
+function distinct(arr,n,exclude){const seen=new Set(exclude);const out=[];for(const x of shuffle(arr)){if(x&&!seen.has(x)){seen.add(x);out.push(x);if(out.length>=n)break;}}return out;}
+function finalize(q){const correct=q.opts[0];const o=shuffle(q.opts);q.ans=o.indexOf(correct);q.opts=o;return q;}
+const info=r=>`<b>${esc(r.com)}</b> (${esc(r.ing)}) · grupo ${esc(r.grp||'—')} · ${esc(cstr(r))}${r.risk?" · riesgo "+r.risk:""} · ${esc(r.mod)} · dosis ${esc(r.dos)}`;
+
+/* ===================== GENERADORES DE PREGUNTAS ===================== */
+function qDiag(){
+  const s=wpick(SECS,x=>"diag|"+x.id);
+  const others=shuffle(SECS.filter(x=>x!==s)).slice(0,3);
+  const q={key:"diag|"+s.id,type:"Diagnóstico",q:"¿Qué le pasa al cultivo?",symp:shuffle(s.symp)[0],
+    opts:[{t:s.short,s:s.kind},...others.map(o=>({t:o.short,s:o.kind}))],
+    explain:`<b>${esc(s.short)}.</b> ${esc(s.tip)}`};
+  return finalize(q);
+}
+function qReceta(){
+  const r=pickRow(),s=r.sec;
+  const ingSet=s.rows.map(x=>x.ing);
+  const pool=ALL.filter(x=>x.sec!==s&&!s.rows.some(y=>y.com===x.com)&&!ingSet.some(i=>overlap(i,x.ing)));
+  const ds=[];const seen=new Set([r.com]);
+  for(const x of shuffle(pool)){if(!seen.has(x.com)){seen.add(x.com);ds.push(x);}if(ds.length>=3)break;}
+  const q={key:r.key,type:"Receta",q:`${s.e} Problema: ${s.short}. ¿Qué producto de la lista sirve?`,symp:null,
+    opts:[{t:r.com,s:r.ing},...ds.map(x=>({t:x.com,s:x.ing+" · "+x.sec.short}))],
+    explain:info(r)+`<br>${esc(s.tip)}`};
+  return finalize(q);
+}
+function qDatos(){
+  const r=pickRow(),s=r.sec;
+  let types=["dos","ing"];
+  if(r.grp)types.push("grp");
+  const modes=[...new Set(s.rows.map(x=>x.mod))];
+  if(modes.length>=2)types.push("mod");
+  const t=shuffle(types)[0];
+  const ctx=` (${s.short})`;
+  let q;
+  if(t==="dos"){
+    const ds=distinct(s.rows.map(x=>x.dos).concat(ALL.map(x=>x.dos)),3,[r.dos]);
+    q={q:`¿Qué dosis lleva ${r.com}${ctx}?`,opts:[{t:r.dos},...ds.map(d=>({t:d}))]};
+  }else if(t==="ing"){
+    const ds=distinct(s.rows.map(x=>x.ing).concat(ALL.map(x=>x.ing)),3,[r.ing].concat(ALL.filter(x=>overlap(x.ing,r.ing)).map(x=>x.ing)));
+    q={q:`¿Qué ingrediente activo tiene ${r.com}${ctx}?`,opts:[{t:r.ing},...ds.map(d=>({t:d}))]};
+  }else if(t==="grp"){
+    const ds=distinct(s.rows.map(x=>x.grp).concat(ALL.map(x=>x.grp)),3,[r.grp].concat(ALL.filter(x=>overlap(x.grp,r.grp)).map(x=>x.grp)));
+    q={q:`¿A qué grupo químico pertenece ${r.com}${ctx}?`,opts:[{t:r.grp},...ds.map(d=>({t:d}))]};
+  }else{
+    const ds=distinct(modes.concat(ALL.map(x=>x.mod)),3,[r.mod]);
+    q={q:`¿Cuál es el modo de acción de ${r.com}${ctx}?`,opts:[{t:r.mod},...ds.map(d=>({t:d}))]};
+  }
+  q.key=r.key;q.type="Datos";q.symp=null;q.explain=info(r);
+  return finalize(q);
+}
+/* ===================== INTERACCIONES ENTRE NUTRIENTES (detective) ===================== */
+const INTER=[
+{id:"kmg",symp:"Hojas bajas con bordes quemados y amarillo entre nervaduras. Venías abonando con mucho potasio y poco magnesio.",a:"Exceso de potasio que induce falta de magnesio",d:["Falta de nitrógeno","Exceso de agua","Falta de boro"],why:"El potasio fuerte induce deficiencia de Mg, y la falta de K en hojas bajas se confunde con la de Mg. Tomatoes, cap. 6 (PDF 200–205)."},
+{id:"mnfe",symp:"Hojas jóvenes amarillas entre nervaduras en un sustrato con mucho manganeso y pH bajo.",a:"Exceso de manganeso que induce falta de hierro",d:["Falta de calcio","Exceso de potasio","Falta de cobre"],why:"El Mn en exceso induce deficiencia de Fe. Tomatoes, cap. 6 (PDF 200–205)."},
+{id:"zn",symp:"Planta en roseta con hojas nuevas pequeñas. Abonas con mucho fósforo y el agua de riego tiene muchos bicarbonatos.",a:"Zinc bloqueado por exceso de fósforo, calcio o bicarbonato",d:["Falta de magnesio","Exceso de agua","Toxicidad de boro"],why:"Mucho Ca, P o bicarbonato reduce el zinc disponible. Tomatoes, cap. 6 (PDF 200–205)."},
+{id:"sn",symp:"Hojas amarillo pálido parejo. Ya aplicaste nitrógeno y no mejora; las fuentes usadas no llevan sulfato.",a:"Falta de azufre, que se parece a la de nitrógeno",d:["Falta de potasio","Exceso de manganeso","Falta de zinc"],why:"La deficiencia de S se parece a la de N; si el N no corrige, sospecha S. Tomatoes, cap. 6; Marschner, tabla 12.1."},
+{id:"fe",symp:"Hojas jóvenes amarillas, pH del sustrato 7.8 y agua dura. El análisis foliar muestra hierro total normal.",a:"Hierro no disponible por pH alto o cal, no falta real",d:["Falta real de nitrógeno","Falta de potasio","Exceso de agua únicamente"],why:"La clorosis inducida por cal o pH alto no siempre es falta real de Fe (Marschner, sec. 16.5, PDF 648–651). Corrige pH o usa quelato EDDHA."},
+{id:"mnmg",symp:"Hojas viejas con manchas café pequeñas y amarillo entre nervaduras, en un suelo ácido y encharcado.",a:"Toxicidad de manganeso junto con falta de magnesio",d:["Falta de zinc","Falta de nitrógeno","Quemadura por frío"],why:"En suelos ácidos y encharcados pueden coexistir toxicidad de Mn y deficiencia de Mg. Marschner, cap. 12."},
+{id:"ca",symp:"Mancha café hundida en la punta de los frutos; la planta recibió mucho potasio y riegos irregulares.",a:"Falta de calcio en el fruto agravada por riego irregular y exceso de potasio",d:["Ataque de Botrytis","Falta de fósforo","Exceso de nitrógeno solamente"],why:"El Ca llega al fruto con la transpiración; riegos irregulares y alto K/amonio lo agravan. Tomatoes (PDF 172–174)."}
+];
+function qInter(){
+  const it=wpick(INTER,x=>"int|"+x.id);
+  const q={key:"int|"+it.id,type:"Detective de nutrientes",q:"¿Cuál es la explicación más probable?",symp:it.symp,opts:[{t:it.a},...it.d.map(t=>({t}))],explain:esc(it.why)};
+  return finalize(q);
+}
+
+/* ===================== ENEMIGOS NATURALES (Tomatoes, tabla 7.1) ===================== */
+const ENEM=[
+{id:"ara",pest:"Araña roja (ácaros)",e:"🕷️",en:["Phytoseiulus persimilis","Feltiella acarisuga","Macrolophus pygmaeus","Nesidiocoris tenuis"]},
+{id:"afi",pest:"Áfidos (pulgones)",e:"🐛",en:["Aphidius ervi","Aphelinus abdominalis","Aphidius colemani","Aphidoletes aphidimyza"]},
+{id:"mb",pest:"Mosca blanca",e:"🦟",en:["Eretmocerus eremicus","Encarsia formosa"]},
+{id:"min",pest:"Minador de hojas",e:"🪱",en:["Diglyphus isae","Dacnusa sibirica"]},
+{id:"thr",pest:"Thrips",e:"🦗",en:["Macrolophus pygmaeus","Nesidiocoris tenuis"]},
+{id:"coc",pest:"Cochinilla harinosa",e:"🐞",en:["Cryptolaemus montrouzieri"]}
+];
+const ENEM_NOTE="Fuente: Tomatoes (Heuvelink), tabla 7.1 (PDF 222–223). Las listas dependen del cultivo y la región. Los thrips occidentales desarrollan resistencia a insecticidas con rapidez, y los productos de la lista pueden dañar a los enemigos naturales: revisa su compatibilidad antes de mezclar control biológico y químico.";
+const ALLEN=[...new Set(ENEM.flatMap(p=>p.en))];
+function qBio(){
+  const p=wpick(ENEM,x=>"bio|"+x.id);
+  if(Math.random()<.5){
+    const e=shuffle(p.en)[0];
+    const ds=shuffle(ALLEN.filter(x=>!p.en.includes(x))).slice(0,3);
+    const q={key:"bio|"+p.id,type:"Enemigos naturales",q:`${p.e} ¿Qué enemigo natural se usa contra ${p.pest.toLowerCase()}?`,symp:null,opts:[{t:e},...ds.map(t=>({t}))],explain:`<b>${esc(p.pest)}:</b> ${esc(p.en.join(", "))}. ${esc(ENEM_NOTE)}`};
+    return finalize(q);
+  }
+  const e=shuffle(p.en)[0];
+  const mine=ENEM.filter(x=>x.en.includes(e)).map(x=>x.pest);
+  const ds=shuffle(ENEM.filter(x=>!x.en.includes(e)).map(x=>x.pest)).slice(0,3);
+  const q={key:"bio|"+p.id,type:"Enemigos naturales",q:`¿Contra qué plaga se usa ${e}?`,symp:null,opts:[{t:p.pest},...ds.map(t=>({t}))],explain:`<b>${esc(e)}:</b> ${esc(mine.join(", "))}. ${esc(ENEM_NOTE)}`};
+  return finalize(q);
+}
+
+/* ===================== HORTALIZAS: TOMATE Y AJÍ ===================== */
+const HORT=[
+{id:"ber",e:"🍅",name:"Pudrición apical (BER)",symp:["Mancha café-negra y hundida en la punta del fruto de tomate.","Frutos verdes con la punta oscura y seca; riegos irregulares y mucha sal."],tip:"Es falta de calcio en el fruto, no una enfermedad. Aparece cuando el Ca del fruto está bajo (menos de 0.08 % de materia seca) y casi no se ve sobre 0.12 %. Riego regular y Ca foliar sobre frutos jóvenes ayudan. Tomatoes (PDF 172–174)."},
+{id:"raj",e:"💥",name:"Rajado del fruto",symp:["Grietas en la piel del fruto de tomate, a veces en anillo alrededor del pedúnculo.","Frutos que se parten tras un riego fuerte después de un periodo seco."],tip:"Lo provocan los riegos irregulares y los cambios bruscos de humedad. Mantén el riego parejo. Tomatoes (PDF 172–174)."},
+{id:"tyl",e:"🦟",name:"Virus del rizado amarillo (TYLCV)",symp:["Hojas jóvenes de tomate pequeñas, enrolladas hacia arriba y amarillas; planta achaparrada.","Plantas atrofiadas con muchas mosquitas blancas y hojas pegajosas con melaza."],tip:"Lo transmite la mosca blanca. Controla la mosca blanca y elimina plantas enfermas. Tomatoes (PDF 225–227)."},
+{id:"tsw",e:"🦗",name:"Virus del bronceado (TSWV)",symp:["Manchas y anillos bronceados en hojas y frutos de tomate o ají, con plantas deformadas.","Hojas jóvenes con puntos oscuros; hay thrips en las flores."],tip:"Lo transmite el thrips (especialmente el trips occidental de las flores, que se hace resistente a los insecticidas con rapidez). Tomatoes (PDF 228–229)."},
+{id:"mol",e:"🍃",name:"Moho de la hoja del tomate",symp:["Manchas amarillas por el haz de la hoja y moho verde-oliva por el envés, con humedad muy alta.","Hojas bajas amarillas con moho aterciopelado en el envés; invernadero cerrado y tibio."],tip:"Favorece una humedad relativa mayor de 85 % y 22–24 °C. Ventila y baja la humedad. Tomatoes (PDF 244)."},
+{id:"bgr",e:"🍇",name:"Moho gris en tomate (Botrytis)",symp:["Moho gris sobre frutos, flores y heridas de poda en el tomate.","Tallo con herida de poda cubierta de pelusa gris, tras días húmedos y fríos."],tip:"Es el mismo Botrytis de las flores: usa la pestaña Botrytis para elegir producto y rotar grupos. Tomatoes (PDF 240–242)."},
+{id:"aji",e:"🌶️",name:"Riego del ají",symp:["Plantas de ají con frutos que abortan y la punta pudriéndose tras riegos muy espaciados.","Ají con raíces débiles y marchitez, sustrato encharcado tras el cuajado."],tip:"El ají tiene raíces superficiales y es sensible a los vaivenes de humedad. El exceso tras el cuajado es dañino, y el déficit causa pudrición apical y aborto de frutos. El riego por goteo reduce enfermedades. Capsicum (De, 2003), riego (PDF 150–158)."}
+];
+function qHort(){
+  const it=wpick(HORT,x=>"hort|"+x.id);
+  const ds=shuffle(HORT.filter(x=>x!==it)).slice(0,3);
+  const q={key:"hort|"+it.id,type:"Hortalizas",q:"¿Qué problema es?",symp:shuffle(it.symp)[0],opts:[{t:it.name},...ds.map(x=>({t:x.name}))],explain:`<b>${esc(it.name)}.</b> ${esc(it.tip)}`};
+  return finalize(q);
+}
+
+/* ===================== ROTACIÓN CON RIESGO ===================== */
+function qRot(){
+  for(let tries=0;tries<80;tries++){
+    const prev=wpick(ALL.filter(x=>x.c&&!x.c.includes("UN")),x=>x.key),s=prev.sec;
+    const same=s.rows.filter(x=>x!==prev&&x.c&&sameC(x,prev));
+    const diff=s.rows.filter(x=>x!==prev&&x.c&&!x.c.includes("UN")&&!sameC(x,prev));
+    if(!diff.length)continue;
+    const ok=shuffle(diff)[0];
+    const trap=same.length?shuffle(same)[0]:null;
+    const ingSet=s.rows.map(x=>x.ing);
+    const pool=ALL.filter(x=>x.sec!==s&&!s.rows.some(y=>y.com===x.com)&&!ingSet.some(i=>overlap(i,x.ing)));
+    const need=trap?2:3;const ex=[];const seen=new Set();
+    for(const x of shuffle(pool)){if(!seen.has(x.com)){seen.add(x.com);ex.push(x);}if(ex.length>=need)break;}
+    const opts=[ok,...(trap?[trap]:[]),...ex].map(x=>({t:x.com,s:x.ing}));
+    const q={key:prev.key,type:"Rotación",q:`Ya aplicaste ${prev.com} (${cstr(prev)}) contra ${s.short}. Para evitar resistencia, ¿qué usas en la siguiente aplicación?`,symp:null,opts,
+      explain:`Rotar entre <b>grupos distintos</b> (códigos ${prev.t}) retrasa la resistencia. <b>${esc(ok.com)}</b> es ${esc(cstr(ok))}${ok.risk?" · riesgo "+ok.risk:""}.`+(trap?` <b>${esc(trap.com)}</b> comparte código con ${esc(prev.com)} (${esc(cstr(trap))}): resistencia cruzada.`:"")+` Los otros no son de la lista para ${esc(s.short)}.`};
+    return finalize(q);
+  }
+  return qReceta();
+}
+function qRisk(){
+  const r=wpick(ALL.filter(x=>x.risk==="alto"),x=>x.key);
+  const pool=ALL.filter(x=>x.risk&&x.risk!=="alto"&&!overlap(x.ing,r.ing));
+  const ds=[];const seen=new Set([r.com]);
+  for(const x of shuffle(pool)){if(!seen.has(x.com)){seen.add(x.com);ds.push(x);}if(ds.length>=3)break;}
+  const q={key:r.key,type:"Riesgo de resistencia",q:"¿Cuál de estos fungicidas tiene el MAYOR riesgo de resistencia?",symp:null,opts:[{t:r.com,s:r.ing},...ds.map(x=>({t:x.com,s:x.ing}))],
+    explain:`<b>${esc(r.com)}</b> (${esc(cstr(r))}) es riesgo alto. `+ds.map(x=>`${esc(x.com)}: ${esc(cstr(x))}, riesgo ${x.risk}`).join(". ")+`. Los de riesgo alto se usan poco y alternados o en mezcla con uno de riesgo bajo.`};
+  return finalize(q);
+}
+function qPareja(){
+  for(let tries=0;tries<80;tries++){
+    const prev=wpick(ALL.filter(x=>x.risk==="alto"),x=>x.key),s=prev.sec;
+    const oks=s.rows.filter(x=>x.risk==="bajo"&&!sameC(x,prev));
+    if(!oks.length)continue;
+    const ok=shuffle(oks)[0];
+    const others=shuffle(s.rows.filter(x=>x!==prev&&x!==ok&&(x.risk==="alto"||x.risk==="medio"))).slice(0,3);
+    if(others.length<3)continue;
+    const q={key:prev.key,type:"Riesgo de resistencia",q:`Vas a aplicar ${prev.com} (${cstr(prev)}, riesgo ALTO) contra ${s.short}. ¿Con cuál lo alternas o mezclas para protegerlo?`,symp:null,opts:[ok,...others].map(x=>({t:x.com,s:x.ing})),
+      explain:`Un producto de riesgo alto se protege alternándolo o mezclándolo con uno de <b>riesgo bajo y otro código</b>: <b>${esc(ok.com)}</b> (${esc(cstr(ok))}). Los otros son riesgo medio o alto (Tronsmo, cap. 16).`};
+    return finalize(q);
+  }
+  return qRisk();
+}
+function qCodigo(){
+  const r=wpick(ALL.filter(x=>x.c&&!x.c.includes("UN")),x=>x.key);
+  const mine=r.c.join(" + ");
+  const pool=[...new Set(ALL.filter(x=>x.t===r.t&&x.c&&!x.c.includes("UN")&&!sameC(x,r)).map(x=>x.c.join(" + ")))];
+  const ds=shuffle(pool).slice(0,3);
+  if(ds.length<3)return qRisk();
+  const q={key:r.key,type:"Código "+r.t,q:`¿Qué código ${r.t} tiene ${r.com} (${r.ing})?`,symp:null,opts:[{t:mine},...ds.map(t=>({t}))],explain:info(r)};
+  return finalize(q);
+}
+
+const GEN={diag:qDiag,receta:qReceta,datos:qDatos,rot:()=>shuffle([qRot,qRot,qPareja,qRisk,qCodigo])[0](),arbol:qArbol,inter:qInter,bio:qBio,hort:qHort,nut:()=>shuffle([qNut,qNut,qWhere,qAgua])[0](),mix:()=>shuffle([qDiag,qReceta,qDatos,qRot,qPareja,qNut,qWhere,qAgua,qArbol,qInter,qBio,qHort])[0]()};
+const MODES=[
+ {id:"diag",e:"🔍",t:"Diagnóstico",d:"Mira los síntomas y adivina el problema"},
+ {id:"receta",e:"💊",t:"Receta",d:"Elige el producto correcto para cada problema"},
+ {id:"datos",e:"📋",t:"Datos",d:"Dosis, ingrediente, grupo y modo de acción"},
+ {id:"rot",e:"🔄",t:"Rotación",d:"Semáforo de riesgo y códigos FRAC/IRAC"},
+ {id:"nut",e:"🧪",t:"Nutrición y agua",d:"Deficiencias de macro y microelementos, exceso y falta de agua"},
+ {id:"arbol",e:"🌳",t:"Árbol de diagnóstico",d:"Edad de la hoja + tipo de síntoma: qué elemento falta"},
+ {id:"inter",e:"🔗",t:"Detective de nutrientes",d:"Cuando un nutriente bloquea a otro o el pH engaña"},
+ {id:"bio",e:"🐞",t:"Enemigos naturales",d:"Qué depredador o parasitoide controla cada plaga"},
+ {id:"hort",e:"🍅",t:"Hortalizas",d:"Tomate y ají: BER, virus, moho y riego"},
+ {id:"mix",e:"🎯",t:"Mixto",d:"Todo junto; repite lo que más fallas"}
+];
+const RANKS=[[0,"Aprendiz"],[100,"Ayudante de vivero"],[300,"Técnico"],[600,"Ingeniero"],[1000,"Doctor de Cultivos"]];
+function rank(){let r=0;for(let i=0;i<RANKS.length;i++)if(store.xp>=RANKS[i][0])r=i;const nxt=RANKS[r+1];return {name:RANKS[r][1],pct:nxt?Math.round((store.xp-RANKS[r][0])/(nxt[0]-RANKS[r][0])*100):100,next:nxt};}
+
+/* ===================== PANTALLAS ===================== */
+let G=null;
+function home(){
+  const rk=rank();
+  $("#app").innerHTML=`<h1>🌱 Doctor de Cultivos</h1>
+  <div class="sub">Aprende qué usar y cuándo, con la lista de CEM Seeds.</div>
+  <div class="card"><div class="top"><span>Rango: <b style="color:#eaf6ee">${esc(rk.name)}</b></span><span>${store.xp} XP</span></div>
+  <div class="bar"><i style="width:${rk.pct}%"></i></div>
+  <div class="sub">${rk.next?`Siguiente: ${esc(rk.next[1])} (${rk.next[0]} XP)`:"¡Rango máximo!"}</div></div>
+  ${MODES.map(m=>`<button class="btn" onclick="start('${m.id}')"><div class="mode"><span class="e">${m.e}</span><div><b>${m.t}</b><small>${m.d}${store.best[m.id]!=null?` · récord ${store.best[m.id]}/10`:""}</small></div></div></button>`).join("")}
+  <button class="btn ghost" onclick="BK.sec='arb';TP=['s0'];book()">🌳 Árbol de diagnóstico (herramienta)</button>
+  <button class="btn ghost" onclick="book()">📖 Libro de consulta (la tabla completa)</button>
+  <div class="foot">Juego educativo basado en la lista de referencia de CEM Seeds. No sustituye la etiqueta del producto ni a un técnico: antes de aplicar cualquier pesticida revisa en la etiqueta el uso, la dosis y la frecuencia. Las dosis son las de la lista y pueden haberse leído mal de una foto: verifícalas. Los síntomas de deficiencias son orientativos; confírmalos con un análisis foliar o de sustrato. Códigos y riesgo de resistencia según listas FRAC/IRAC: verifícalos, pueden cambiar.</div>`;
+}
+function start(mode){
+  G={mode,i:0,n:10,score:0,right:0,streak:0,best:0,done:false,wrong:[],q:null};
+  next();
+}
+function next(){
+  if(G.i>=G.n)return finish();
+  G.q=GEN[G.mode]();G.done=false;drawQ();
+}
+function drawQ(){
+  const q=G.q;
+  $("#app").innerHTML=`<div class="top"><button class="chip" onclick="home()">✕ Salir</button><span>${G.i+1}/${G.n} · ⭐ ${G.score} · 🔥 ${G.streak}</span></div>
+  <div class="bar"><i style="width:${G.i/G.n*100}%"></i></div>
+  <div class="card"><div class="sub">${esc(q.type)}</div><div class="q">${esc(q.q)}</div>${q.symp?`<div class="symp">${esc(q.symp)}</div>`:""}</div>
+  ${q.opts.map((o,i)=>`<button class="btn" id="o${i}" onclick="ans(${i})">${esc(o.t)}${o.s?`<small>${esc(o.s)}</small>`:""}</button>`).join("")}
+  <div id="fb"></div>`;
+}
+function ans(i){
+  if(G.done)return;G.done=true;const q=G.q;const ok=i===q.ans;
+  q.opts.forEach((o,j)=>{const b=$("#o"+j);b.disabled=true;if(j===q.ans)b.classList.add("ok");else if(j===i)b.classList.add("bad");else b.classList.add("dim");});
+  if(ok){G.right++;G.streak++;G.best=Math.max(G.best,G.streak);G.score+=100+Math.min(G.streak-1,5)*20;store.weak[q.key]=Math.max(0,(store.weak[q.key]||0)-1);}
+  else{G.streak=0;store.weak[q.key]=Math.min(3,(store.weak[q.key]||0)+1);G.wrong.push(q);try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}}
+  G.i++;save();
+  $("#fb").innerHTML=`<div class="fb">${ok?"✅ <b>¡Correcto!</b>":"❌ <b>Casi.</b>"}<br>${q.explain}<br>${(()=>{const kk=q.key.split("|");return kk[0]==="nut"?photoNut(kk[1]):kk[0]==="diag"?photoLink(kk[1]):SECS.some(s=>s.id===kk[0])?photoLink(kk[0]):"";})()}</div><button class="btn main" onclick="next()">${G.i>=G.n?"Ver resultado":"Siguiente"}</button>`;
+  window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
+}
+function finish(){
+  const r=G.right;const stars=r>=9?3:r>=7?2:r>=5?1:0;
+  store.xp+=r*10;
+  if(store.best[G.mode]==null||r>store.best[G.mode])store.best[G.mode]=r;
+  save();
+  $("#app").innerHTML=`<h1 style="text-align:center">Resultado</h1>
+  <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+  <div class="big">${r}/${G.n}</div>
+  <div class="sub" style="text-align:center">Puntos: ${G.score} · Mejor racha: ${G.best} · +${r*10} XP</div>
+  ${G.wrong.length?`<div class="card"><h2>Para repasar</h2>${G.wrong.map(q=>`<div class="fb" style="margin:8px 0"><b>${esc(q.q)}</b><br>${q.explain}</div>`).join("")}</div>`:`<div class="card">¡Sin errores! 🎉</div>`}
+  <button class="btn main" onclick="start('${G.mode}')">Jugar de nuevo</button>
+  <button class="btn ghost" onclick="home()">Inicio</button>`;
+  window.scrollTo(0,0);
+}
+
+/* ===================== LIBRO ===================== */
+let BK={sec:"bot",q:""};
+function book(){
+  $("#app").innerHTML=`<div class="top"><button class="chip" onclick="home()">← Inicio</button><b>📖 Libro</b></div>
+  <div class="chips" id="chips"></div>
+  <input type="search" id="bq" placeholder="Buscar producto o ingrediente…" oninput="BK.q=this.value;bookList()" value="${esc(BK.q)}">
+  <div id="bl"></div>`;
+  bookList();
+}
+const prodCard=(r,q)=>`<div class="card row"><b>${esc(r.com)}</b>${q?` <span class="sub">· ${esc(r.sec.short)}</span>`:""}<br><span class="sub">${esc(r.ing)}</span><div><span class="tag">Grupo: ${esc(r.grp||"—")}</span>${tagMoa(r)}<span class="tag">${esc(r.mod)}</span><span class="tag">Dosis: ${esc(r.dos)}</span></div></div>`;
+const nutCard=n=>`<div class="card row"><b>${n.e} ${esc(n.name)}</b><div><span class="tag">${esc(n.g)}</span>${n.w?`<span class="tag">Primero en: ${esc(n.w.toLowerCase())}</span>`:""}</div><div class="symp" style="margin-top:8px">${n.symp.map(esc).join("<br>")}</div><div class="sub">${esc(n.tip)}</div>${gal(n.id)}${photoNut(n.id)}</div>`;
+function bookList(){
+  const chips=SECS.map(s=>[s.id,s.e+" "+s.short]).concat([["nma","🧪 Macro"],["nmi","🔬 Micro"],["nag","💧 Agua"],["arb","🌳 Árbol"],["int","🔗 Interacciones"],["bio","🐞 Enemigos"],["hort","🍅 Hortalizas"]]);
+  $("#chips").innerHTML=chips.map(c=>`<button class="chip ${BK.sec===c[0]?"on":""}" onclick="BK.sec='${c[0]}';book()">${esc(c[1])}</button>`).join("");
+  const q=BK.q.trim().toLowerCase();let html="";
+  if(q){
+    html=NUT.filter(n=>n.name.toLowerCase().includes(q)).map(nutCard).join("")+ALL.filter(r=>(r.com+" "+r.ing+" "+r.grp).toLowerCase().includes(q)).map(r=>prodCard(r,true)).join("");
+  }else if(BK.sec==="arb"){
+    html=treeHTML();
+  }else if(BK.sec==="int"){
+    html=`<div class="card"><h2>🔗 Interacciones</h2><div class="sub">Un nutriente en exceso puede bloquear a otro, y el pH o el agua pueden imitar una falta.</div></div>`+INTER.map(i=>`<div class="card"><div class="symp">${esc(i.symp)}</div><b>${esc(i.a)}</b><div class="sub">${esc(i.why)}</div></div>`).join("");
+  }else if(BK.sec==="bio"){
+    html=`<div class="card"><h2>🐞 Enemigos naturales</h2><div class="sub">${esc(ENEM_NOTE)}</div></div>`+ENEM.map(p=>`<div class="card"><b>${p.e} ${esc(p.pest)}</b><div>${p.en.map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div></div>`).join("");
+  }else if(BK.sec==="hort"){
+    html=`<div class="card"><h2>🍅 Hortalizas</h2><div class="sub">Tomate y ají: problemas frecuentes y su manejo.</div></div>`+HORT.map(i=>`<div class="card"><b>${i.e} ${esc(i.name)}</b><div class="symp" style="margin-top:8px">${i.symp.map(esc).join("<br>")}</div><div class="sub">${esc(i.tip)}</div></div>`).join("");
+  }else if(NG[BK.sec]){
+    const g=NG[BK.sec];
+    html=`<div class="card"><h2>${esc(g)}s</h2><div class="sub">${esc(NINTRO[g])}</div></div>`+NUT.filter(n=>n.g===g).map(nutCard).join("");
+  }else{
+    const s=SECS.find(x=>x.id===BK.sec);
+    html=`<div class="card"><h2>${s.e} ${esc(s.name)}</h2><div class="sub">${esc(s.tip)}</div><div class="symp" style="margin-top:10px"><b>Cómo se ve:</b><br>${s.symp.map(esc).join("<br>")}</div>${gal(s.id)}${["bot","oid","mil"].includes(s.id)?`<div class="fb" style="font-size:13px">${esc(RISKNOTE)}</div>`:(["aca","thr","min"].includes(s.id)?`<div class="fb" style="font-size:13px">Rota entre códigos IRAC distintos (número o letra diferente) para retrasar la resistencia. IRAC no publica un semáforo de riesgo. Códigos según IRAC v11.5; verifícalos en irac-online.org. UN = modo de acción desconocido.</div>`:"")}${photoLink(s.id)}</div>`+s.rows.map(r=>prodCard(r,false)).join("");
+  }
+  $("#bl").innerHTML=html||`<div class="card">Sin resultados.</div>`;
+}
+if(typeof document!=="undefined"&&document.querySelector("#app"))home();
+try{if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0)navigator.serviceWorker.register("sw.js").catch(function(){});}catch(e){}
+</script>
+</body>
+</html>
