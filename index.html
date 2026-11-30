@@ -51,6 +51,7 @@ input[type=search]{width:100%;padding:12px;border-radius:12px;border:2px solid #
 .slot img{width:100%;height:90px;object-fit:cover;border-radius:8px}
 .slot .ph{height:60px;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:.6}
 .slot .cap{font-weight:600;margin-top:4px}.slot .ref{color:#8be28b;margin-top:3px}
+.qimg{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin-top:8px}
 .cred{font-size:12px;color:#7fa38d;margin-top:4px}.cred a{color:#8be28b}
 </style>
 </head>
@@ -138,13 +139,21 @@ const SECS=[
 ["SPINOSAD","TRACER","BIOPESTICIDA","CONTACTO/INGESTION","0.15 cc"],
 ["CARTAP","PADAN","NEREISTOXINA","CONTACTO/INGESTION","1 gr"],
 ["THIOCYCLANHYDROGENOXALATO","EVISECT","NEREISTOXINA","CONTACTO/INGESTION/SIST","0.5 gr"]]},
-{id:"min",short:"Minador / mosca blanca / áfidos",name:"Minador, mosca blanca y áfidos",e:"🐛",kind:"Insectos chupadores y minadores",
- tip:"Aquí el modo de acción importa: los sistémicos (como imidacloprid o ciromazina) llegan al insecto dentro o debajo de la hoja; los de contacto/ingestión necesitan buena cobertura.",
- symp:["Galerías serpenteantes (minas) dentro de las hojas.","Una nube de mosquitas blancas sale al mover la planta; hojas pegajosas con melaza.","Colonias de insectos pequeños en brotes tiernos, hojas enrolladas y fumagina negra."],
+{id:"min",short:"Minador",name:"Minador de hojas",e:"🪱",kind:"Insecto (larva que hace galerías en la hoja)",
+ tip:"La larva vive DENTRO de la hoja y hace galerías (minas). Los productos sistémicos o translaminares (abamectina, ciromazina) llegan a la larva; la ciromazina actúa solo sobre larvas de dípteros como el minador. Cobertura y rotación de grupos importan. La lista original de CEM Seeds agrupaba minador, mosca blanca y áfidos: aquí se separaron según el tipo de plaga; verifica en la etiqueta.",
+ symp:["Galerías serpenteantes (minas) blancas o plateadas dentro de las hojas.","Hojas con trazos claros sinuosos y puntitos de picadura; al abrir la mina hay una larva diminuta."],
  rows:[
 ["ABAMECTINA","VERTIMEC","ABAMECTINA","TRASLAMINAR","0.3 cc"],
 ["ACEFATO","ORTHENE","ORGANOFOSFORADO","CONTACTO/INGESTION/SIST","0.8 g"],
 ["CIROMAZINA","TRIGARD","CIROMAZINAS","SISTEMICO","0.3 g"],
+["DIAZINON","DIAZOL","ORGANOFOSFORADO","CONTACTO/INGESTION","1 cc"],
+["LAMDACIALOTRINA","KARATE","PIRETRIODE","CONTACTO/INGESTION","0.8 cc"],
+["THIOCYCLANHYDROGENOXALATO","EVISECT","NEREISTOXINA","CONTACTO/INGESTION/SIST","0.5 gr"]]},
+{id:"mb",short:"Mosca blanca y áfidos",name:"Mosca blanca y áfidos",e:"🦟",kind:"Insectos chupadores",
+ tip:"La mosca blanca y los áfidos chupan savia en el envés y brotes tiernos y dejan melaza con fumagina. Los sistémicos (imidacloprid, tiametoxam) los alcanzan al ser absorbidos por la planta; los de contacto necesitan buena cobertura del envés. La mosca blanca transmite virus (TYLCV). La lista original agrupaba estas plagas con el minador: aquí se separaron; verifica en la etiqueta.",
+ symp:["Una nube de mosquitas blancas sale al mover la planta; hojas pegajosas con melaza.","Colonias de insectos pequeños en brotes tiernos, hojas enrolladas y fumagina negra."],
+ rows:[
+["ACEFATO","ORTHENE","ORGANOFOSFORADO","CONTACTO/INGESTION/SIST","0.8 g"],
 ["DIAZINON","DIAZOL","ORGANOFOSFORADO","CONTACTO/INGESTION","1 cc"],
 ["IMIDACLOPRID","CONFIDOR","NEONICOTINOIDE","SISTEMICO","0.3 cc"],
 ["LAMDACIALOTRINA","KARATE","PIRETRIODE","CONTACTO/INGESTION","0.8 cc"],
@@ -184,8 +193,9 @@ bot:[{cap:"Moho gris sobre flor y botón",ref:"Tronsmo, fig. 4.15 (PDF 79)"},{ca
 oid:[{cap:"Polvo blanco sobre la hoja",ref:"Agrios, oidios (PDF 315)"}],
 mil:[{cap:"Mancha por el haz y vellosidad por el envés",ref:"Tronsmo, figs. 5.8–5.9 (PDF 105–106)"},{cap:"Mildiu: síntomas y ciclo",ref:"Agrios (PDF 298–303)"}],
 aca:[{cap:"Punteado y telaraña de araña roja",ref:"Tomatoes, ácaros (PDF 221–224)"}],
-thr:[{cap:"Daño y raspado de thrips",ref:"Tomatoes, thrips (PDF 228–229)"}],
-min:[{cap:"Minas de minador",ref:"Tomatoes, minadores (PDF 230–231)"},{cap:"Mosca blanca y melaza",ref:"Tomatoes (PDF 225–227)"}],
+thr:[{cap:"Thrips en flor de ají",ref:"Wikimedia Commons",img:"https://commons.wikimedia.org/wiki/Special:FilePath/Thrips_on_pepper_flower.jpg?width=480",auth:"Metin Güleşci",lic:"CC BY 4.0",url:"https://commons.wikimedia.org/wiki/File:Thrips_on_pepper_flower.jpg"},{cap:"Daño y raspado de thrips",ref:"Tomatoes, thrips (PDF 228–229)"}],
+min:[{cap:"Minas de minador",ref:"Tomatoes, minadores (PDF 230–231)"}],
+mb:[{cap:"Mosca blanca, melaza y fumagina",ref:"Tomatoes, mosca blanca (PDF 225–227)"}],
 n:[{cap:"Amarillo parejo en hojas viejas",ref:"Agrios, fig. 10-7 N en tabaco (PDF 256–259)"}],
 p:[{cap:"Tonos morados en hojas viejas",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
 k:[{cap:"Borde quemado en hoja baja",ref:"Agrios, fig. 10-7 K en tomate y alfalfa (PDF 256–259)"}],
@@ -201,9 +211,29 @@ mo:[{cap:"Hojas deformes en copa",ref:"Marschner, tabla 12.1 (PDF 467–469)"}],
 ag_ex:[{cap:"Marchitez con sustrato empapado",ref:"Agrios, fig. 10-5 agua (PDF 250–251)"}],
 ag_fa:[{cap:"Bordes secos y hojas enrolladas",ref:"Agrios, fig. 10-5 agua (PDF 250–251)"}]
 };
+const cm=(f,cap,auth)=>({cap,ref:"Wikimedia Commons",img:"https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURI(f)+"?width=480",auth:auth||"autor en la página del archivo",lic:"licencia libre (Commons)",url:"https://commons.wikimedia.org/wiki/File:"+encodeURI(f)});
+const IMGS={
+bot:[cm("Gray_mold_(Botrytis_cinerea)_on_Rosa_sp-5573591.jpg","Moho gris en flor de rosa","Parthasarathy Seethapathy, TNAU, Bugwood.org")],
+oid:[cm("Ruhland,_Grenzstr._3,_Echter_Rosentaupilz_auf_Rosenblatt,_Frühsommer,_01.jpg","Oidio sobre hoja de rosa")],
+mil:[cm("Peronospora_destructor.JPG","Mildeo velloso en hoja de cebolla","Howard F. Schwartz, Colorado State University, Bugwood.org")],
+aca:[cm("Spider_mites_on_a_pepino_leaf.png","Araña roja y punteado en el envés")],
+min:[cm("Liriomyza_asclepiadis_mines.jpg","Minas de minador en la hoja")],
+n:[cm("Phaseolus_vulgaris_nitrogen_deficiency.jpg","Falta de N en frijol","Rasbak")],
+k:[cm("Tomate_Blatt_Kalimangel.jpg","Falta de K en hoja de tomate"),cm("K-deficient_maize_on_Cedara_4_2003-01-13.jpg","Falta de K severa en maíz")],
+ca:[cm("Blossom_end_rot.JPG","Pudrición apical en tomate","A13ean")],
+mg:[cm("Mg_deficiency_Vulindlela_1995-3-30_2018_01_23_2235.jpg","Falta de Mg en maíz")],
+fe:[cm("2006_1017_Iron_deficiency_in_peach.JPG","Clorosis férrica por cal en durazno"),cm("ChloroticBlueberryLeaf.JPG","Clorosis por pH alto en arándano","Reznil")]
+};
+Object.keys(IMGS).forEach(k=>{GAL[k]=IMGS[k].concat(GAL[k]||[]);});
+const firstImg=k=>(GAL[k]||[]).find(s=>s.img);
+function qImg(q){
+  const kk=q.key.split("|");const k=kk[0]==="nut"||kk[0]==="diag"?kk[1]:"";
+  const s=k&&firstImg(k);if(!s)return"";
+  return `<div><img class="qimg" src="${esc(s.img)}" alt="foto del síntoma" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><div class="cred">Foto: ${esc(s.auth)} · ${esc(s.lic)} · Wikimedia Commons</div></div>`;
+}
 function gal(k){
   const g=GAL[k];if(!g||!g.length)return"";
-  return `<div class="gal">${g.slice(0,3).map(s=>`<div class="slot">${s.img?`<img src="${esc(s.img)}" alt="${esc(s.cap)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:`<div class="ph">📷</div>`}<div class="cap">${esc(s.cap)}</div><div class="ref">📚 ${esc(s.ref)}</div>${s.img?`<div class="cred">${esc(s.auth||"")} · ${esc(s.lic||"")}${s.url?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">fuente</a>`:""}</div>`:""}</div>`).join("")}</div><div class="cred">Referencias para consultar en el libro; las figuras no se reproducen aquí. Para añadir imágenes usa solo licencia abierta, con autor, licencia y enlace.</div>`;
+  return `<div class="gal">${g.slice(0,3).map(s=>`<div class="slot">${s.img?`<img src="${esc(s.img)}" alt="${esc(s.cap)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph>📷</div>'">`:`<div class="ph">📷</div>`}<div class="cap">${esc(s.cap)}</div><div class="ref">📚 ${esc(s.ref)}</div>${s.img?`<div class="cred">${esc(s.auth||"")} · ${esc(s.lic||"")}${s.url?` · <a href="${esc(s.url)}" target="_blank" rel="noopener">fuente</a>`:""}</div>`:""}</div>`).join("")}</div><div class="cred">Referencias para consultar en el libro; las figuras no se reproducen aquí. Para añadir imágenes usa solo licencia abierta, con autor, licencia y enlace.</div>`;
 }
 
 /* ===================== ÁRBOL DE DIAGNÓSTICO (Marschner, tabla 12.1) ===================== */
@@ -222,7 +252,7 @@ R_fe:{t:"Hierro (Fe); a veces azufre (S)",ids:["fe","s"],note:"Marschner lo list
 R_zn:{t:"Zinc (Zn); a veces manganeso (Mn)",ids:["zn","mn"],note:"Si ves roseta con entrenudos cortos, apunta a Zn. Alto fósforo, calcio o bicarbonato reducen el zinc. Hierro también puede verse entre nervaduras: revisa pH."},
 R_ca:{t:"Calcio, boro o cobre (Ca, B, Cu)",ids:["ca","b","cu"],note:"Ca se mueve con la transpiración: riegos irregulares y humedad alta lo agravan. Boro mata el punto de crecimiento; cobre tuerce las puntas."},
 R_mo:{t:"Molibdeno (Mo); a veces zinc o boro",ids:["mo","zn","b"],note:"Marschner lo ubica en deformaciones de hojas jóvenes; otras fuentes lo describen primero en hojas más viejas, parecido al N. Es más común con pH bajo."},
-R_pat:{t:"Probablemente plaga o enfermedad, no nutricional",ids:[],note:"Los síntomas nutricionales son simétricos. Mira la pestaña de cada problema (Botrytis, oidio, mildeo, ácaros, thrips, minador) y busca el agente.",sec:true},
+R_pat:{t:"Probablemente plaga o enfermedad, no nutricional",ids:[],note:"Los síntomas nutricionales son simétricos. Mira la pestaña de cada problema (Botrytis, oidio, mildeo, ácaros, thrips, minador, mosca blanca) y busca el agente.",sec:true},
 R_agua:{t:"Problema de agua (exceso o falta)",ids:["ag_ex","ag_fa"],note:"Revisa primero el sustrato: seco y duro = falta; empapado y con mal olor = exceso."}
 };
 let TP=["s0"];
@@ -350,7 +380,7 @@ function qAgua(){
   return finalize(q);
 }
 
-const IMG={bot:"Botrytis moho gris en flores rosas síntomas",oid:"oidio polvo blanco en rosas hojas síntomas",mil:"mildeo velloso en rosas envés de la hoja síntomas",aca:"ácaros araña roja daño en hojas telaraña",thr:"thrips daño en flores pétalos rayas plateadas",min:"minador de hojas galerías mosca blanca áfidos daño en hojas"};
+const IMG={bot:"Botrytis moho gris en flores rosas síntomas",oid:"oidio polvo blanco en rosas hojas síntomas",mil:"mildeo velloso en rosas envés de la hoja síntomas",aca:"ácaros araña roja daño en hojas telaraña",thr:"thrips daño en flores pétalos rayas plateadas",min:"minador de hojas galerías daño en hojas",mb:"mosca blanca adultos envés hoja melaza daño"};
 function photoLink(sid){const s=SECS.find(x=>x.id===sid);if(!s)return"";return `<a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(IMG[sid])}">📷 Ver fotos de ${esc(s.short)}</a>`;}
 /* ===================== UTILIDADES ===================== */
 const $=s=>document.querySelector(s);
@@ -568,7 +598,7 @@ function drawQ(){
   const q=G.q;
   $("#app").innerHTML=`<div class="top"><button class="chip" onclick="home()">✕ Salir</button><span>${G.i+1}/${G.n} · ⭐ ${G.score} · 🔥 ${G.streak}</span></div>
   <div class="bar"><i style="width:${G.i/G.n*100}%"></i></div>
-  <div class="card"><div class="sub">${esc(q.type)}</div><div class="q">${esc(q.q)}</div>${q.symp?`<div class="symp">${esc(q.symp)}</div>`:""}</div>
+  <div class="card"><div class="sub">${esc(q.type)}</div><div class="q">${esc(q.q)}</div>${q.symp?`<div class="symp">${esc(q.symp)}</div>`:""}${qImg(q)}</div>
   ${q.opts.map((o,i)=>`<button class="btn" id="o${i}" onclick="ans(${i})">${esc(o.t)}${o.s?`<small>${esc(o.s)}</small>`:""}</button>`).join("")}
   <div id="fb"></div>`;
 }
@@ -578,7 +608,7 @@ function ans(i){
   if(ok){G.right++;G.streak++;G.best=Math.max(G.best,G.streak);G.score+=100+Math.min(G.streak-1,5)*20;store.weak[q.key]=Math.max(0,(store.weak[q.key]||0)-1);}
   else{G.streak=0;store.weak[q.key]=Math.min(3,(store.weak[q.key]||0)+1);G.wrong.push(q);try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}}
   G.i++;save();
-  $("#fb").innerHTML=`<div class="fb">${ok?"✅ <b>¡Correcto!</b>":"❌ <b>Casi.</b>"}<br>${q.explain}<br>${(()=>{const kk=q.key.split("|");return kk[0]==="nut"?photoNut(kk[1]):kk[0]==="diag"?photoLink(kk[1]):SECS.some(s=>s.id===kk[0])?photoLink(kk[0]):"";})()}</div><button class="btn main" onclick="next()">${G.i>=G.n?"Ver resultado":"Siguiente"}</button>`;
+  $("#fb").innerHTML=`<div class="fb">${ok?"✅ <b>¡Correcto!</b>":"❌ <b>Casi.</b>"}<br>${q.explain}<br>${(()=>{const kk=q.key.split("|");return (kk[0]==="nut"||kk[0]==="diag"?gal(kk[1]):SECS.some(s=>s.id===kk[0])?gal(kk[0]):"")+(kk[0]==="nut"?photoNut(kk[1]):kk[0]==="diag"?photoLink(kk[1]):SECS.some(s=>s.id===kk[0])?photoLink(kk[0]):"");})()}</div><button class="btn main" onclick="next()">${G.i>=G.n?"Ver resultado":"Siguiente"}</button>`;
   window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
 function finish(){
@@ -626,7 +656,7 @@ function bookList(){
     html=`<div class="card"><h2>${esc(g)}s</h2><div class="sub">${esc(NINTRO[g])}</div></div>`+NUT.filter(n=>n.g===g).map(nutCard).join("");
   }else{
     const s=SECS.find(x=>x.id===BK.sec);
-    html=`<div class="card"><h2>${s.e} ${esc(s.name)}</h2><div class="sub">${esc(s.tip)}</div><div class="symp" style="margin-top:10px"><b>Cómo se ve:</b><br>${s.symp.map(esc).join("<br>")}</div>${gal(s.id)}${["bot","oid","mil"].includes(s.id)?`<div class="fb" style="font-size:13px">${esc(RISKNOTE)}</div>`:(["aca","thr","min"].includes(s.id)?`<div class="fb" style="font-size:13px">Rota entre códigos IRAC distintos (número o letra diferente) para retrasar la resistencia. IRAC no publica un semáforo de riesgo. Códigos según IRAC v11.5; verifícalos en irac-online.org. UN = modo de acción desconocido.</div>`:"")}${photoLink(s.id)}</div>`+s.rows.map(r=>prodCard(r,false)).join("");
+    html=`<div class="card"><h2>${s.e} ${esc(s.name)}</h2><div class="sub">${esc(s.tip)}</div><div class="symp" style="margin-top:10px"><b>Cómo se ve:</b><br>${s.symp.map(esc).join("<br>")}</div>${gal(s.id)}${["bot","oid","mil"].includes(s.id)?`<div class="fb" style="font-size:13px">${esc(RISKNOTE)}</div>`:(["aca","thr","min","mb"].includes(s.id)?`<div class="fb" style="font-size:13px">Rota entre códigos IRAC distintos (número o letra diferente) para retrasar la resistencia. IRAC no publica un semáforo de riesgo. Códigos según IRAC v11.5; verifícalos en irac-online.org. UN = modo de acción desconocido.</div>`:"")}${photoLink(s.id)}</div>`+s.rows.map(r=>prodCard(r,false)).join("");
   }
   $("#bl").innerHTML=html||`<div class="card">Sin resultados.</div>`;
 }
