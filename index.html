@@ -227,7 +227,7 @@ fe:[cm("2006_1017_Iron_deficiency_in_peach.JPG","Clorosis férrica por cal en du
 Object.keys(IMGS).forEach(k=>{GAL[k]=IMGS[k].concat(GAL[k]||[]);});
 const firstImg=k=>(GAL[k]||[]).find(s=>s.img);
 function qImg(q){
-  const kk=q.key.split("|");const k=kk[0]==="nut"||kk[0]==="diag"?kk[1]:"";
+  const kk=q.key.split("|");const k=kk[0]==="nut"||kk[0]==="diag"?kk[1]:kk[0]==="dx"||kk[0]==="ctl"?(PBY[kk[1]]||{}).gal:"";
   const s=k&&firstImg(k);if(!s)return"";
   return `<div><img class="qimg" src="${esc(s.img)}" alt="foto del síntoma" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><div class="cred">Foto: ${esc(s.auth)} · ${esc(s.lic)} · Wikimedia Commons</div></div>`;
 }
@@ -556,17 +556,177 @@ function qCodigo(){
   return finalize(q);
 }
 
-const GEN={diag:qDiag,receta:qReceta,datos:qDatos,rot:()=>shuffle([qRot,qRot,qPareja,qRisk,qCodigo])[0](),arbol:qArbol,inter:qInter,bio:qBio,hort:qHort,nut:()=>shuffle([qNut,qNut,qWhere,qAgua])[0](),mix:()=>shuffle([qDiag,qReceta,qDatos,qRot,qPareja,qNut,qWhere,qAgua,qArbol,qInter,qBio,qHort])[0]()};
+/* ===================== PROBLEMAS (base de conocimiento por libros) ===================== */
+/* Prioridad de fuentes: Marschner = nutrición; Agrios = enfermedades y causas ambientales; Tronsmo = fungicidas y resistencia; Tomatoes / Capsicum = cultivo específico; la hoja CEM = productos. */
+const GR=[["hongo","🍄","Hongo"],["oomiceto","💧","Oomiceto (parecido a hongo)"],["bacteria","🦠","Bacteria"],["virus","🧬","Virus"],["insecto","🐛","Insecto"],["acaro","🕷️","Ácaro"],["nematodo","🧵","Nematodo"],["def","🧪","Deficiencia de nutriente"],["tox","☠️","Exceso o toxicidad"],["agua","🌊","Problema de agua"],["fisio","🍅","Desorden fisiológico"],["clima","🌡️","Clima y ambiente"],["agroq","🧴","Agroquímicos"]];
+const GBY={};GR.forEach(g=>GBY[g[0]]={e:g[1],t:g[2]});
+const BIOTIC=["hongo","oomiceto","bacteria","virus","insecto","acaro","nematodo"];
+const EXG={hongo:["oomiceto"],oomiceto:["hongo"],insecto:["acaro","virus"],acaro:["insecto"],virus:["insecto","acaro"],def:["tox","fisio"],tox:["def","agroq"],fisio:["def","agua"],agua:["fisio","clima"],clima:["agua","agroq"],agroq:["tox","clima"],bacteria:[],nematodo:[]};
+const SBY={};SECS.forEach(s=>SBY[s.id]=s);
+const PR=[],PBY={};
+function P(o){PR.push(o);PBY[o.id]=o;}
+const CTLD={n:"Aportar nitrato, urea o sulfato de amonio y descartar exceso de agua",p:"Fosfato monoamónico (MAP) o monopotásico (MKP); revisar frío y pH",k:"Nitrato o sulfato de potasio; evitar excesos que bloqueen el Mg",ca:"Nitrato de calcio, riego parejo y manejo de la humedad",mg:"Sulfato o nitrato de magnesio, sin excederse con K",s:"Sulfatos (de potasio, magnesio o amonio)",fe:"Corregir el pH y usar quelato (EDDHA con pH alto); confirmar con análisis foliar",mn:"Sulfato de manganeso o quelato; revisar el pH",zn:"Sulfato de zinc o quelato; revisar exceso de fósforo",b:"Bórax o ácido bórico a dosis bajas",cu:"Sulfato de cobre o quelato, sin excederse",mo:"Molibdato de sodio o amonio; corregir pH si es muy ácido",ag_ex:"Mejorar el drenaje, regar menos y revisar raíces antes de fertilizar",ag_fa:"Regar de forma regular y revisar el sustrato (peso, dedo a 2–3 cm)"};
+const MS="Marschner, cap. 12, tabla 12.1 (PDF 467–469)";
+NUT.forEach(n=>{const w=n.g==="Agua";P({id:n.id,g:w?"agua":"def",n:n.name,e:n.e,sy:n.symp,why:n.tip,ctl:CTLD[n.id],sec:null,src:w?"Agrios, cap. 10: agua y oxígeno (PDF 250–252)":MS+(n.id==="fe"?"; Marschner sec. 16.5 (PDF 648–651)":""),gal:n.id,cf:CONF[n.id]||[]});});
+P({id:"bot",g:"hongo",n:"Botrytis (moho gris)",e:"🍇",sy:SBY.bot.symp,why:SBY.bot.tip+" Es un patógeno de riesgo alto de resistencia (Tronsmo).",ctl:"Protectante antes de la infección, ventilar y bajar la humedad; rotar grupos",sec:["bot"],src:"Tronsmo, fig. 4.15 (PDF 79) y cap. 16; Agrios (PDF 375–377)",gal:"bot",cf:["mol","oid"]});
+P({id:"oid",g:"hongo",n:"Oidio (polvo blanco)",e:"🤍",sy:SBY.oid.symp,why:SBY.oid.tip,ctl:"Sistémico o curativo en brotes establecidos; Bacillus si la presión es baja",sec:["oid"],src:"Agrios, oidios (PDF 315); Tronsmo, cap. 16",gal:"oid",cf:["mil","mol"]});
+P({id:"mol",g:"hongo",n:"Moho de la hoja del tomate",e:"🍃",sy:["Manchas amarillas por el haz de la hoja y moho verde-oliva y aterciopelado por el envés, con humedad muy alta.","Hojas bajas amarillas con moho aterciopelado verde-oliva en el envés; invernadero cerrado y tibio."],why:"Se favorece con humedad relativa mayor de 85 % y 22–24 °C. Tomatoes (PDF 244).",ctl:"Ventilar y bajar la humedad relativa del invernadero",sec:null,src:"Tomatoes (PDF 244)",gal:"mol",cf:["mil","oid"]});
+P({id:"dmp",g:"hongo",n:"Mal del talluelo (damping-off)",e:"🌱",sy:["Plántulas que se doblan y caen al nivel del suelo; el cuello se ve oscuro y aguanoso.","Fallas en el semillero: plántulas caídas en manchones y cuello del tallo estrangulado."],why:"Lo causan hongos del suelo como Rhizoctonia y Pythium; se favorece con exceso de humedad y siembra densa (Tronsmo, Agrios).",ctl:"Sustrato y bandejas limpios, buen drenaje y espaciado, no sobrerregar; tratar la semilla",sec:null,src:"Tronsmo (PDF 289, 318); Agrios (PDF 199)",gal:"dmp",cf:["pyt","ag_ex"]});
+P({id:"mil",g:"oomiceto",n:"Mildeo velloso",e:"🌫️",sy:SBY.mil.symp,why:SBY.mil.tip,ctl:"Fenilamidas, morfolinas, fosfonatos o mandelamidas; alternar grupos",sec:["mil"],src:"Agrios (PDF 298–303); Tronsmo, figs. 5.8–5.9 (PDF 105–106)",gal:"mil",cf:["oid","mol"]});
+P({id:"pyt",g:"oomiceto",n:"Pudrición de raíz (Pythium, Phytophthora)",e:"🪴",sy:["Raíces cafés y blandas con la corteza que se pela como un dedo de guante; la planta se marchita aunque el sustrato esté húmedo.","Plantas que se marchitan en manchones, con raíces podridas y cuello oscuro tras un periodo muy húmedo."],why:"Los sistémicos de la lista de mildeo (fosfonatos, fenilamidas, propamocarb) también se usan contra Pythium y Phytophthora; verifica en la etiqueta (Agrios, PDF 235).",ctl:"Drenaje y sustrato limpio, no sobrerregar; sistémico específico y rotar grupos",sec:["mil"],src:"Agrios (PDF 199, 235); Tronsmo, cap. 16",gal:"pyt",cf:["ag_ex","dmp"]});
+P({id:"blando",g:"bacteria",n:"Pudrición blanda bacteriana",e:"🤢",sy:["Tejido blando, aguanoso y con mal olor que se deshace; el tallo o la base se pudren rápido.","Hojas y tallos que se marchitan y se pudren en una masa viscosa y maloliente."],why:"La causa Erwinia (Pectobacterium) y avanza con humedad y heridas. Agrios (PDF 471, fig. 12-27).",ctl:"Evitar heridas y encharcamiento, sacar el tejido enfermo; los fungicidas de la lista no la controlan",sec:null,src:"Agrios, cap. 12 (PDF 471)",gal:"blando",cf:["ag_ex","pyt"]});
+P({id:"gall",g:"bacteria",n:"Agalla de la corona (Agrobacterium)",e:"🟤",sy:["Tumores o agallas ásperas en el cuello y las raíces; la planta pierde vigor.","Masas corchosas e irregulares en el cuello del tallo de plantas jóvenes."],why:"La causa Agrobacterium, que entra por heridas y hace que las células se multipliquen sin control. Agrios, cap. 12.",ctl:"Plantas sanas, evitar heridas y retirar plantas con agallas; no se cura",sec:null,src:"Agrios, cap. 12 (pág. 438, PDF ≈458)",gal:"gall",cf:["nem","blando"]});
+P({id:"nem",g:"nematodo",n:"Nematodos agalladores",e:"🧵",sy:["Raíces con nudos o agallas; la planta se ve pequeña, amarilla y marchita en manchones aunque haya agua.","Raíces hinchadas con agallas que no se desprenden al frotarlas; crecimiento pobre en parches."],why:"Los hongos de raíz como Pythium, Fusarium y Rhizoctonia crecen más rápido dentro de las agallas. Agrios (PDF 610–612).",ctl:"No hay producto en la hoja CEM: suelo o sustrato sano, rotación y material limpio",sec:null,src:"Agrios, cap. 15 (PDF 610–612)",gal:"nem",cf:["gall","ag_fa"]});
+P({id:"tyl",g:"virus",n:"Virus del rizado amarillo (TYLCV)",e:"🍅",sy:["Hojas jóvenes de tomate pequeñas, enrolladas hacia arriba y amarillentas; planta achaparrada.","Tomate achaparrado con hojas nuevas enrolladas y amarillas y flores que caen."],why:"Lo transmite la mosca blanca. Tomatoes (PDF 225–227).",ctl:"No se cura: controlar la mosca blanca (vector) y retirar plantas enfermas",sec:["mb"],vec:true,src:"Tomatoes (PDF 225–227)",gal:"tyl",cf:["tsw","mb"]});
+P({id:"tsw",g:"virus",n:"Virus del bronceado (TSWV)",e:"🟠",sy:["Anillos y manchas bronceadas en hojas y frutos, con puntos oscuros en hojas jóvenes y plantas deformadas.","Anillos concéntricos bronceados en hojas y frutos de tomate o ají; brotes retorcidos."],why:"Lo transmite el trips; el trips occidental de las flores se hace resistente a los insecticidas con rapidez. Tomatoes (PDF 228–229); Agrios (PDF 49).",ctl:"No se cura: controlar el trips (vector) y retirar plantas enfermas",sec:["thr"],vec:true,src:"Tomatoes (PDF 228–229); Agrios (PDF 49)",gal:"tsw",cf:["tyl","thr"]});
+P({id:"thr",g:"insecto",n:"Thrips",e:"🦗",sy:SBY.thr.symp,why:SBY.thr.tip,ctl:"Rotar insecticidas de grupos distintos; el trips occidental resiste con rapidez",sec:["thr"],src:"Tomatoes (PDF 228–229); hoja CEM",gal:"thr",cf:["aca","mb"]});
+P({id:"mb",g:"insecto",n:"Mosca blanca",e:"🦟",sy:["Una nube de mosquitas blancas sale al mover la planta; hojas pegajosas con melaza.","Adultos blancos y ninfas planas en el envés de las hojas, con melaza y fumagina negra."],why:SBY.mb.tip,ctl:"Sistémicos o translaminares y buena cobertura del envés; rotar grupos",sec:["mb"],src:"Tomatoes (PDF 225–227); hoja CEM",gal:"mb",cf:["afi","coc"]});
+P({id:"afi",g:"insecto",n:"Áfidos (pulgones)",e:"🐜",sy:["Colonias de insectos pequeños en brotes tiernos y hojas enrolladas, con melaza, fumagina negra y hormigas.","Brotes tiernos cubiertos de insectos pequeños y pegajosos que dejan pieles blancas."],why:"Chupan savia de brotes tiernos y dejan melaza. Tomatoes lista sus enemigos naturales (tabla 7.1).",ctl:"Sistémicos como imidacloprid o tiametoxam; enemigos naturales (Aphidius, Aphidoletes)",sec:["mb"],src:"Tomatoes, tabla 7.1 (PDF 222–223); hoja CEM",gal:"afi",cf:["mb","coc"]});
+P({id:"min",g:"insecto",n:"Minador de hojas",e:"🪱",sy:SBY.min.symp,why:SBY.min.tip,ctl:"Productos translaminares o sistémicos; ciromazina es específica de dípteros",sec:["min"],src:"Tomatoes (PDF 230–231); hoja CEM",gal:"min",cf:["aca","thr"]});
+P({id:"coc",g:"insecto",n:"Cochinilla harinosa",e:"🧁",sy:["Masas algodonosas blancas en axilas, tallos y envés; melaza y fumagina, plantas débiles.","Insectos cubiertos de cera blanca como algodón en las uniones de hojas y tallos."],why:"En Tomatoes se menciona a Cryptolaemus montrouzieri como enemigo natural, con control limitado (tabla 7.1).",ctl:"No hay producto en la hoja CEM: retirar focos y control biológico (Cryptolaemus)",sec:null,src:"Tomatoes, tabla 7.1 (PDF 222–223)",gal:"coc",cf:["afi","mb"]});
+P({id:"ara",g:"acaro",n:"Araña roja (ácaros)",e:"🕷️",sy:SBY.aca.symp,why:SBY.aca.tip,ctl:"Acaricida con buena cobertura del envés; rotar grupos o usar enemigos naturales",sec:["aca"],src:"Tomatoes (PDF 221–224); hoja CEM",gal:"aca",cf:["thr","min"]});
+P({id:"mntox",g:"tox",n:"Toxicidad de manganeso",e:"🟤",sy:["Manchas pequeñas café dispersas en hojas viejas, en un suelo ácido y encharcado.","Hojas viejas con puntitos necróticos café; sustrato ácido y mal drenado."],why:"Marschner: manchas en hojas viejas indican toxicidad de Mn (a veces B); puede coexistir con deficiencia de Mg en suelos ácidos y encharcados.",ctl:"Corregir el pH y mejorar el drenaje",sec:null,src:MS,gal:"mntox",cf:["mg","ag_ex"]});
+P({id:"salt",g:"tox",n:"Exceso de sales o de boro",e:"🧂",sy:["Puntas y bordes quemados de hojas viejas tras abonar fuerte o regar con agua salina.","Quemadura marginal en hojas viejas con conductividad eléctrica alta o tras aplicar boro."],why:"Marschner agrupa la quemadura de puntas y bordes en hojas viejas entre K (falta) y B o sales (exceso, daño por aspersión).",ctl:"Medir CE, lavar el sustrato con agua de buena calidad y ajustar la dosis de abono",sec:null,src:MS,gal:"salt",cf:["k","fito"]});
+P({id:"ber",g:"fisio",n:"Pudrición apical del fruto (BER)",e:"🍅",sy:["Mancha café-negra y hundida en la punta del fruto de tomate.","Frutos verdes con la punta oscura y seca tras riegos irregulares."],why:"Es falta de calcio en el fruto: aparece con menos de 0.08 % de materia seca y casi no se ve sobre 0.12 %. Tomatoes (PDF 172–174).",ctl:"Riego regular y calcio foliar sobre frutos jóvenes",sec:null,src:"Tomatoes (PDF 172–174); Agrios, fig. 10-7",gal:"ca",cf:["ca","raj"]});
+P({id:"raj",g:"fisio",n:"Rajado del fruto",e:"💥",sy:["Grietas en la piel del fruto de tomate, a veces en anillo alrededor del pedúnculo.","Frutos que se parten tras un riego fuerte después de un periodo seco."],why:"Lo provocan los riegos irregulares y los cambios bruscos de humedad. Tomatoes (PDF 172–174); Agrios (PDF 252).",ctl:"Mantener el riego parejo",sec:null,src:"Tomatoes (PDF 172–174); Agrios (PDF 252)",gal:"raj",cf:["ber","ag_fa"]});
+P({id:"aji",g:"fisio",n:"Aborto de frutos del ají por riego irregular",e:"🌶️",sy:["Ají con frutos que abortan y punta pudriéndose tras riegos muy espaciados.","Plantas de ají con raíces superficiales débiles que se marchitan con los vaivenes de humedad."],why:"El ají tiene raíces superficiales y es sensible a la humedad. El exceso tras el cuajado daña y el déficit causa BER y aborto de frutos. Capsicum, riego (PDF 150–158).",ctl:"Riego regular, mejor por goteo",sec:null,src:"Capsicum, riego (PDF 150–158)",gal:"aji",cf:["ber","ag_fa"]});
+P({id:"calor",g:"clima",n:"Daño por calor",e:"☀️",sy:["Hojas expuestas al sol fuerte con manchas blanquecinas o quemadas, y plántulas muertas a ras del sustrato caliente.","Plántulas que mueren al nivel del suelo en bandejas muy calientes al sol."],why:"El sol fuerte calienta el tejido carnoso; un suelo muy caliente en el cuello mata plántulas. Agrios (PDF 247–248).",ctl:"Dar sombra, no dejar bandejas al sol directo y regar a tiempo",sec:null,src:"Agrios, cap. 10 (PDF 247–248)",gal:"calor",cf:["fito","dmp"]});
+P({id:"frio",g:"clima",n:"Frío y helada",e:"❄️",sy:["Puntas y brotes tiernos con manchas oscuras o muertos tras una noche fría o helada.","Plantas de clima cálido dañadas por el frío aun sin llegar a helar."],why:"El daño por bajas temperaturas suele ser mayor que por altas; hasta sin helada daña plantas de clima cálido. Agrios (PDF 248–249).",ctl:"Cubrir o proteger la noche fría y no sembrar especies sensibles en época fría",sec:null,src:"Agrios, cap. 10 (PDF 248–249)",gal:"frio",cf:["p","calor"]});
+P({id:"luz",g:"clima",n:"Poca luz (etiolación)",e:"🌑",sy:["Plantas largas, delgadas y pálidas, con tallos débiles, en semillero oscuro.","Plántulas estiradas y descoloridas en un lugar con poca luz."],why:"Las plantas etioladas son delgadas y altas y se acuestan con facilidad. Agrios (PDF 253).",ctl:"Dar más luz y espaciar las plantas",sec:null,src:"Agrios, cap. 10 (PDF 253)",gal:"luz",cf:["n","p"]});
+P({id:"fito",g:"agroq",n:"Daño por agroquímico (fitotoxicidad)",e:"🧴",sy:["Hojas deformadas, torcidas o quemadas tras una aspersión o por deriva de un herbicida como el 2,4-D.","Manchas y quemaduras en hojas jóvenes tras aplicar un producto a mala dosis o con calor."],why:"Herbicidas como el 2,4-D y otros productos pueden dañar los cultivos. Agrios, cap. 10 (PDF 246–247).",ctl:"No repetir la aplicación, calibrar dosis y equipo, no aplicar con calor y separar herbicidas",sec:null,src:"Agrios, cap. 10 (PDF 246–247)",gal:"fito",cf:["salt","calor"]});
+P({id:"resis",g:"agroq",n:"Resistencia a plaguicidas",e:"🛡️",sy:["El producto ya no controla la plaga o la enfermedad aunque se aplicó bien y a dosis, después de repetir el mismo grupo.","Fallas de control en Botrytis u oidio tras usar muchas veces el mismo fungicida de un solo sitio de acción."],why:"Los fungicidas de un solo sitio de acción generan resistencia, sobre todo en Botrytis, oidio y mildeo. Tronsmo, cap. 16 (PDF 306–310); Agrios (PDF 235).",ctl:"Rotar grupos FRAC/IRAC, mezclar con un multisitio y limitar los de riesgo alto",sec:null,src:"Tronsmo, cap. 16 (PDF 306–310); Agrios (PDF 235)",gal:"resis",cf:["bot","oid"]});
+
+/* clústeres de problemas con síntomas parecidos: nunca se ofrecen dos juntos en las opciones */
+const CLUST=[["pyt","ag_ex","dmp","blando"],["mol","mil"],["salt","k","fito","calor","ag_fa","ca"],["tyl","tsw"],["ber","ca","raj","aji"],["mntox","mg","mn"],["nem","pyt","ag_fa","ag_ex","n"],["bot","mol","oid"]];
+const okWith=(ch,x)=>!CLUST.some(c=>c.includes(x.id)&&ch.some(y=>c.includes(y.id)));
+function distract(p,n){
+  const chosen=[p],out=[];
+  const pool=[].concat((p.cf||[]).map(i=>PBY[i]).filter(Boolean),shuffle(PR.filter(x=>x!==p&&x.g===p.g)),shuffle(PR));
+  for(const x of pool){
+    if(out.length>=n)break;
+    if(x===p||out.includes(x)||x.n===p.n)continue;
+    if(!okWith(chosen.concat(out),x))continue;
+    out.push(x);
+  }
+  return out;
+}
+function qDx(){
+  const p=wpick(PR,x=>"dx|"+x.id);
+  const q={key:"dx|"+p.id,type:"Diagnóstico",q:"¿Qué le pasa a la planta?",symp:shuffle(p.sy)[0],opts:[{t:p.n},...distract(p,3).map(x=>({t:x.n}))],
+    explain:`<b>${esc(p.n)}</b> (${esc(GBY[p.g].t.toLowerCase())}). ${esc(p.why)}<br><span class="sub">Fuente: ${esc(p.src)}</span>`};
+  return finalize(q);
+}
+function qTipo(){
+  const p=wpick(PR,x=>"dx|"+x.id);
+  const ds=shuffle(GR.map(g=>g[0]).filter(g=>g!==p.g&&!(EXG[p.g]||[]).includes(g))).slice(0,3);
+  const lab=g=>({t:GBY[g].e+" "+GBY[g].t});
+  const q={key:"dx|"+p.id,type:"Tipo de problema",q:"¿Qué tipo de problema es?",symp:shuffle(p.sy)[0],opts:[lab(p.g),...ds.map(lab)],
+    explain:`<b>${esc(p.n)}</b> es ${BIOTIC.includes(p.g)?"un problema <b>biótico</b> (lo causa un ser vivo)":"un problema <b>abiótico</b> (no lo causa un ser vivo)"}: ${esc(GBY[p.g].t.toLowerCase())}. ${esc(p.why)}<br><span class="sub">Fuente: ${esc(p.src)}</span>`};
+  return finalize(q);
+}
+function qCtl(){
+  const p=wpick(PR,x=>"ctl|"+x.id);
+  if(p.sec){
+    const s=SBY[p.sec[0]];const r=shuffle(s.rows)[0];
+    const ingSet=s.rows.map(x=>x.ing);
+    const pool=ALL.filter(x=>x.sec!==s&&!s.rows.some(y=>y.com===x.com)&&!ingSet.some(i=>overlap(i,x.ing)));
+    const ds=[];const seen=new Set([r.com]);
+    for(const x of shuffle(pool)){if(!seen.has(x.com)){seen.add(x.com);ds.push(x);}if(ds.length>=3)break;}
+    const q={key:"ctl|"+p.id,type:"Tratamiento",q:`${p.e} ${p.n}: ${p.vec?"¿qué producto de la hoja CEM controla al vector?":"¿qué producto de la hoja CEM sirve?"}`,symp:null,
+      opts:[{t:r.com,s:r.ing},...ds.map(x=>({t:x.com,s:x.ing+" · "+x.sec.short}))],
+      explain:info(r)+`<br>${esc(p.ctl)}.`+(p.vec?" Los virus no se curan: el producto actúa sobre el vector.":"")+`<br><span class="sub">Fuente: ${esc(p.src)}</span>`};
+    return finalize(q);
+  }
+  const others=shuffle(PR.filter(x=>!x.sec&&x!==p&&x.ctl!==p.ctl&&okWith([p],x))).slice(0,3);
+  const q={key:"ctl|"+p.id,type:"Manejo según los libros",q:`${p.e} ${p.n}: no hay producto en la hoja CEM. ¿Cuál es el manejo?`,symp:null,
+    opts:[{t:p.ctl},...others.map(x=>({t:x.ctl}))],
+    explain:`<b>${esc(p.n)}.</b> ${esc(p.ctl)}. No hay producto en la hoja CEM para esto.<br><span class="sub">Fuente: ${esc(p.src)}</span>`};
+  return finalize(q);
+}
+function pcard(p){
+  const prods=p.sec?p.sec.map(id=>`<button class="chip" onclick="BK.sec='${id}';book()">${SBY[id].e} ${esc(SBY[id].short)}</button>`).join(""):`<span class="tag">Sin producto en la hoja CEM</span>`;
+  return `<div class="card row"><b>${p.e} ${esc(p.n)}</b><div><span class="tag">${GBY[p.g].e} ${esc(GBY[p.g].t)}</span><span class="tag">${BIOTIC.includes(p.g)?"Biótico":"Abiótico"}</span></div><div class="symp" style="margin-top:8px">${p.sy.map(esc).join("<br>")}</div><div class="sub">${esc(p.why)}</div>${ctxHTML(p.id)}<div class="fb"><b>Manejo:</b> ${esc(p.ctl)}${p.vec?" (controla el vector)":""}<div style="margin-top:6px">${prods}</div></div>${gal(p.gal)}<div class="cred">Fuente: ${esc(p.src)}</div></div>`;
+}
+let PG="all";
+function probView(){
+  const chips=[["all","Todos"]].concat(GR.map(g=>[g[0],g[1]+" "+g[2]]));
+  return `<div class="card"><h2>🩺 Problemas</h2><div class="sub">Lista de problemas bióticos y abióticos según los libros. Prioridad de fuentes: Marschner (nutrición), Agrios (enfermedades y causas ambientales), Tronsmo (fungicidas y resistencia), Tomatoes y Capsicum (cultivo específico). Los productos vienen de la hoja CEM.</div><div class="chips">${chips.map(c=>`<button class="chip ${PG===c[0]?"on":""}" onclick="PG='${c[0]}';bookList()">${esc(c[1])}</button>`).join("")}</div></div>`+PR.filter(p=>PG==="all"||p.g===PG).map(pcard).join("");
+}
+
+PR.forEach(p=>{if(p.gal&&!GAL[p.gal])GAL[p.gal]=[{cap:p.n,ref:p.src}];});
+function photoP(id){const p=PBY[id];if(!p)return"";return `<a class="lnk" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(p.n+" síntomas en planta")}">📷 Ver fotos: ${esc(p.n)}</a>`;}
+
+/* ===================== CONTEXTO AMPLIADO ===================== */
+/* a = agua, pH y clima · o = otros agentes que lo imitan o agravan · q = productos y manejo · v = plantas más expuestas. Con * = conocimiento general, no de la página citada: confírmalo en el libro. */
+const CTX={
+n:{a:"El exceso de agua o las raíces dañadas lavan o bloquean el nitrato y imitan la falta; el frío también frena la absorción*.",o:"Nematodos y pudriciones de raíz dan el mismo amarillo (Agrios, PDF 610–612). Si N no lo corrige, mira azufre.",q:"Fertilizante nitrogenado; no se trata con plaguicidas.",v:"Cultivos de crecimiento rápido: tomate, hortalizas de hoja y flores de corte*."},
+p:{a:"El suelo frío y el pH extremo reducen la absorción aunque haya fósforo (Marschner).",o:"Raíces dañadas por Pythium u otros hongos de suelo bajan la toma*.",q:"MAP o MKP; corregir el pH y el frío.",v:"Plántulas en sustrato frío; el tomate y el maíz muestran tonos morados*."},
+k:{a:"Sales altas o falta de agua dan bordes secos muy parecidos; el exceso de K causa falta de Mg (Tomatoes, PDF 200–205).",o:"Oidio y ácaros también secan los bordes de la hoja*.",q:"Nitrato o sulfato de potasio, sin pasarse.",v:"Cultivos de fruto con alta carga, como tomate y ají*."},
+ca:{a:"El riego irregular y la humedad ambiental extrema frenan el calcio hacia el fruto; el exceso de K, Mg o amonio compite*.",o:"Botrytis entra por el tejido muerto de la mancha*.",q:"Nitrato de calcio, calcio foliar sobre frutos jóvenes y riego parejo.",v:"Tomate, sobre todo frutos grandes o alargados*; también ají."},
+mg:{a:"Suelos ácidos y lavados; el exceso de K, Ca o amonio lo bloquea (Tomatoes, PDF 200–205).",o:"El manganeso tóxico puede coexistir con la falta de Mg en suelo ácido y encharcado (Marschner).",q:"Sulfato o nitrato de magnesio.",v:"Tomate, ají y frutales de alta carga*."},
+s:{a:"Sustratos sin sulfatos y aguas muy puras*.",o:"Se confunde con la falta de N (Tomatoes, PDF 200–205).",q:"Sulfatos de K, Mg o amonio.",v:"Crucíferas, cebolla y ajo, que piden mucho azufre*."},
+fe:{a:"El pH alto, la cal y el bicarbonato del agua la provocan; también el encharcamiento (Marschner, sec. 16.5, PDF 648–651).",o:"Nematodos y raíces dañadas; el exceso de Mn la induce (Tomatoes, PDF 200–205).",q:"Quelato EDDHA con pH alto y acidificar el sustrato o el agua*.",v:"Arándano, durazno y rosa, entre otros (ver las fotos del libro)."},
+mn:{a:"Falta con pH alto*; sobra en suelo ácido y encharcado.",o:"El exceso de Mn induce falta de Fe (Tomatoes, PDF 200–205).",q:"Sulfato o quelato de Mn; corregir el pH.",v:"Tomate y soya*."},
+zn:{a:"El pH alto, el exceso de P y el bicarbonato lo reducen (Tomatoes, PDF 200–205).",o:"El daño por herbicidas hormonales puede dar rosetas parecidas (Agrios, PDF 246–247)*.",q:"Sulfato o quelato de zinc.",v:"Maíz, frijol y frutales como aguacate y cítricos*."},
+b:{a:"El margen entre falta y exceso es estrecho; la sequía baja su toma*.",o:"Virus y herbicidas deforman brotes parecido*.",q:"Bórax o ácido bórico a dosis muy bajas.",v:"Crucíferas, apio y remolacha*."},
+cu:{a:"Suelos muy orgánicos o muy arenosos*.",o:"Los fungicidas de cobre pueden acumular Cu en el sustrato*.",q:"Sulfato o quelato de cobre, con cuidado.",v:"Cereales y cítricos*."},
+mo:{a:"Los suelos muy ácidos lo inmovilizan; subir el pH ayuda*.",o:"Se parece a la falta de N (Marschner, tabla 12.1).",q:"Molibdato de sodio o amonio.",v:"Coliflor y leguminosas*."},
+ag_ex:{a:"Mal drenaje, sustrato compactado y poco oxígeno: pudre raíces y favorece nitritos tóxicos (Agrios, PDF 252).",o:"Pythium, Phytophthora, Fusarium y pudrición blanda bacteriana entran después.",q:"Mejorar el drenaje; fosfonatos o propamocarb (sección mildeo) solo si hay oomicetos*.",v:"Plántulas y ají, de raíz superficial (Capsicum, PDF 150–158)."},
+ag_fa:{a:"El calor y el viento aceleran la pérdida; las sales altas parecen sequía*.",o:"Los ácaros aumentan con calor y aire seco (Tomatoes, PDF 221–224).",q:"Riego regular, mejor por goteo.",v:"Ají y tomate con riego irregular en el cuajado (Capsicum, PDF 150–158)."},
+bot:{a:"Humedad alta, hojas mojadas, poca ventilación y clima fresco*.",o:"Entra por heridas y tejido muerto (BER, pétalos caídos, podas)*; el moho de hoja y el mildeo vienen con humedad parecida.",q:"Sección Botrytis de la hoja CEM; es de riesgo alto de resistencia: alternar grupos y usar multisitio (Tronsmo, cap. 16).",v:"Rosa, fresa, lechuga, uva y tomate (Agrios, PDF 376)."},
+oid:{a:"Prospera incluso con aire seco y clima cálido, donde otros hongos no pueden (Agrios, PDF 315).",o:"Se confunde con mildeo; el oidio da polvo por encima y el mildeo, vellosidad por debajo.",q:"Sección Oidio de la hoja CEM; alternar grupos.",v:"Rosa, cucurbitáceas y uva (Agrios, PDF 270, 315)."},
+mol:{a:"Humedad relativa mayor de 85 % y 22–24 °C (Tomatoes, PDF 244).",o:"Se confunde con el mildeo y el oidio.",q:"Ventilar y bajar la humedad; no hay sección propia en la hoja CEM.",v:"Tomate en invernadero; hay variedades con resistencia* (Tomatoes)."},
+dmp:{a:"Exceso de humedad, siembra densa y sustrato frío o muy caliente*.",o:"Rhizoctonia, Pythium y Fusarium (Tronsmo, PDF 289; Agrios, PDF 199).",q:"Sustrato limpio y semilla tratada; para Pythium, la sección mildeo*.",v:"Plántulas de tomate, ají y flores de semillero*."},
+mil:{a:"Hoja mojada, humedad muy alta y noches frescas; en tizón del tomate 91–100 % y 18–22 °C (Tomatoes, PDF 244).",o:"Se confunde con oidio y moho de hoja.",q:"Sección Mildeo de la hoja CEM; fenilamidas son de riesgo alto (Tronsmo, cap. 16).",v:"Rosa, cebolla, lechuga y uva (Agrios, PDF 298–303)."},
+pyt:{a:"Encharcamiento y poco oxígeno (Agrios, PDF 252); sustratos sin desinfectar*.",o:"Fusarium, Rhizoctonia y nematodos; luego bacterias de pudrición blanda.",q:"Drenaje y sustrato limpio; fosfonatos o propamocarb de la sección mildeo*.",v:"Plántulas, ají y tomate en hidroponía*."},
+blando:{a:"Humedad, calor y encharcamiento (Agrios, PDF 471).",o:"Hongos de pudrición e insectos que hieren abren la entrada*.",q:"Los fungicidas de la hoja no la controlan; prevenir heridas.",v:"Hortalizas carnosas, bulbos y tallos podados*."},
+gall:{a:"Suelo o agua contaminados; entra por heridas (Agrios, cap. 12).",o:"Los nematodos agalladores dan agallas parecidas en la raíz.",q:"Sin producto en la hoja CEM.",v:"Rosa, vid, frutales de hueso y crisantemo*."},
+nem:{a:"Suelos arenosos y cálidos; el estrés de agua y nutrientes lo agrava*.",o:"Pythium, Fusarium y Rhizoctonia pudren más rápido dentro de las agallas (Agrios, PDF 610–612).",q:"Sin producto en la hoja CEM; rotación y material limpio.",v:"Tomate, ají y pepino; hay variedades de tomate resistentes*."},
+tyl:{a:"El calor favorece la mosca blanca que lo transmite*.",o:"Se confunde con TSWV, herbicidas y deficiencias.",q:"Sección Mosca blanca de la hoja CEM (vector).",v:"Tomate; existen variedades tolerantes*."},
+tsw:{a:"El clima cálido y seco favorece al trips que lo transmite*.",o:"Se confunde con TYLCV; lo transmite el trips (Tomatoes, PDF 229).",q:"Sección Trips de la hoja CEM (vector); el trips occidental resiste rápido.",v:"Tomate, ají, tabaco y ornamentales (Agrios, PDF 49); hay tomate resistente (Tomatoes, PDF 229)."},
+thr:{a:"Calor, ambiente seco y muchas flores*.",o:"Transmite TSWV; los ácaros dan plateado parecido.",q:"Sección Trips de la hoja CEM; enemigos naturales M. pygmaeus y N. tenuis (Tomatoes, tabla 7.1).",v:"Ají, rosa y tomate, sobre todo en flor."},
+mb:{a:"El calor, el aire seco y el exceso de nitrógeno la favorecen*.",o:"Transmite TYLCV; la melaza trae fumagina.",q:"Sección Mosca blanca de la hoja CEM; buena cobertura del envés.",v:"Tomate, ají, pepino y ornamentales*."},
+afi:{a:"Clima templado y brotes tiernos por exceso de N*.",o:"Transmiten virus; las hormigas los protegen*.",q:"Sistémicos de la sección Mosca blanca; Aphidius y Aphidoletes (Tomatoes, tabla 7.1).",v:"Ají, tomate, rosa y crisantemo*."},
+min:{a:"El calor acelera el ciclo*; los insecticidas de amplio espectro eliminan a sus enemigos.",o:"Parasitoides Diglyphus y Dacnusa (Tomatoes, tabla 7.1).",q:"Sección Minador de la hoja CEM; la ciromazina es específica de dípteros.",v:"Tomate, crisantemo y gerbera*."},
+coc:{a:"Calor y humedad; plantas con exceso de N*.",o:"Las hormigas los cuidan; fumagina por la melaza*.",q:"Sin producto en la hoja CEM; Cryptolaemus (Tomatoes, tabla 7.1).",v:"Tomate y ornamentales*."},
+ara:{a:"Calor y aire seco; el polvo sobre las hojas ayuda*.",o:"El trips y el minador dan punteado parecido; algunos piretroides pueden aumentar los ácaros*.",q:"Sección Ácaros de la hoja CEM; rotar acaricidas; enemigos naturales (Tomatoes, PDF 222–223).",v:"Tomate, ají, rosa, pepino y fresa*."},
+mntox:{a:"Suelos ácidos y encharcados (Marschner, tabla 12.1).",o:"Puede coexistir con falta de Mg.",q:"Corregir el pH y drenar.",v:"Tabaco y soya*."},
+salt:{a:"Aguas salinas, abono excesivo y poco lavado; la sequía lo agrava*.",o:"La falta de K da quemadura de bordes parecida (Marschner, tabla 12.1).",q:"Medir CE y lavar con buena agua.",v:"Fresa, ají y rosa, sensibles a sales*."},
+ber:{a:"Riego irregular, humedad ambiental extrema y CE alta*; el calcio falla en el fruto en expansión (Tomatoes, PDF 172–174).",o:"Botrytis entra luego por la mancha*.",q:"Calcio foliar y riego parejo.",v:"Tomate de frutos grandes o alargados*; ají."},
+raj:{a:"Riego fuerte tras un periodo seco (Agrios, PDF 252).",o:"Botrytis y pudriciones entran por las grietas*.",q:"Riego parejo.",v:"Tomate, sobre todo cherry (Agrios, PDF 252)."},
+aji:{a:"El exceso tras el cuajado daña la raíz y el déficit aborta frutos (Capsicum, PDF 150–158).",o:"BER y Phytophthora, por riego irregular*.",q:"Riego regular por goteo.",v:"Ají y pimentón, de raíz superficial."},
+calor:{a:"Sol directo y suelo muy caliente (Agrios, PDF 247–248).",o:"Ácaros y falta de agua dan manchas parecidas*.",q:"Sombra y riego a tiempo.",v:"Plántulas y hojas carnosas expuestas*."},
+frio:{a:"El daño por frío suele ser mayor que por calor (Agrios, PDF 248–249).",o:"Helada y falta de fósforo dan tonos oscuros parecidos*.",q:"Proteger de la noche fría.",v:"Cultivos de clima cálido como tomate y ají*."},
+luz:{a:"Poca luz y poco espacio estiran la planta (Agrios, PDF 253).",o:"El exceso de N o la densidad agravan*.",q:"Más luz y espacio.",v:"Plántulas en semillero oscuro*."},
+fito:{a:"Aplicar con calor, sol o a mala dosis aumenta el daño*.",o:"Herbicidas hormonales como el 2,4-D (Agrios, PDF 246–247) imitan virus o deficiencias.",q:"Calibrar dosis y equipo; no mezclar sin probar.",v:"Tomate y vid, muy sensibles a deriva de herbicidas hormonales*."},
+resis:{a:"Los programas con un solo producto aceleran la resistencia (Tronsmo, cap. 16, PDF 306–310).",o:"Una falla puede ser mala aplicación o cobertura, no resistencia.",q:"Rotar FRAC/IRAC y mezclar con multisitio.",v:"Botrytis y oidio son de riesgo alto (Tronsmo, cap. 16)."}
+};
+const SECMAP={aca:"ara"};
+function ctxHTML(id){
+  const c=CTX[id];if(!c)return"";
+  const L=(l,t)=>t?`<div style="margin-top:4px"><b>${l}</b> ${esc(t)}</div>`:"";
+  return `<div class="fb" style="font-size:13px;margin-top:8px"><b>Contexto ampliado</b>${L("💧 Agua, pH y clima:",c.a)}${L("🔬 Otros agentes:",c.o)}${L("🧴 Productos y manejo:",c.q)}${L("🌱 Plantas más expuestas:",c.v)}<div class="cred">* = conocimiento general, no de la página citada: confírmalo en el libro.</div></div>`;
+}
+const INTMAP={kmg:"mg",mnmg:"mg",mnfe:"fe",sn:"s",bgr:"bot"};
+const ARBMAP={4:"salt",5:"mntox",8:"ca"};
+function ctxFor(key){
+  const kk=key.split("|");let id;
+  if(kk[0]==="nut"||kk[0]==="diag"||kk[0]==="dx"||kk[0]==="ctl")id=kk[1];
+  else if(kk[0]==="arbol"){const c=TCASES.find(x=>String(x.id)===kk[1]);const m=c&&NUT.find(n=>n.name===c.a);id=ARBMAP[kk[1]]||(m&&m.id);}
+  else if(kk[0]==="int")id=INTMAP[kk[1]]||kk[1];
+  else id=SECMAP[kk[0]]||(CTX[kk[0]]?kk[0]:INTMAP[kk[1]]||kk[1]);
+  id=SECMAP[id]||id;
+  return CTX[id]?ctxHTML(id):"";
+}
+PR.forEach(p=>{if(!CTX[p.id])console.log&&0;});
+
+const GEN={dx:()=>shuffle([qDx,qDx,qDx,qTipo])[0](),trat:()=>shuffle([qCtl,qCtl,qReceta,qDatos])[0](),rot:()=>shuffle([qRot,qRot,qPareja,qRisk,qCodigo])[0](),nut:()=>shuffle([qNut,qNut,qWhere,qAgua,qArbol,qInter])[0](),bio:()=>shuffle([qBio,qHort])[0](),mix:()=>shuffle([qDx,qDx,qTipo,qCtl,qCtl,qReceta,qDatos,qRot,qPareja,qNut,qWhere,qAgua,qArbol,qInter,qBio,qHort])[0]()};
 const MODES=[
- {id:"diag",e:"🔍",t:"Diagnóstico",d:"Mira los síntomas y adivina el problema"},
- {id:"receta",e:"💊",t:"Receta",d:"Elige el producto correcto para cada problema"},
- {id:"datos",e:"📋",t:"Datos",d:"Dosis, ingrediente, grupo y modo de acción"},
- {id:"rot",e:"🔄",t:"Rotación",d:"Semáforo de riesgo y códigos FRAC/IRAC"},
- {id:"nut",e:"🧪",t:"Nutrición y agua",d:"Deficiencias de macro y microelementos, exceso y falta de agua"},
- {id:"arbol",e:"🌳",t:"Árbol de diagnóstico",d:"Edad de la hoja + tipo de síntoma: qué elemento falta"},
- {id:"inter",e:"🔗",t:"Detective de nutrientes",d:"Cuando un nutriente bloquea a otro o el pH engaña"},
- {id:"bio",e:"🐞",t:"Enemigos naturales",d:"Qué depredador o parasitoide controla cada plaga"},
- {id:"hort",e:"🍅",t:"Hortalizas",d:"Tomate y ají: BER, virus, moho y riego"},
+ {id:"dx",e:"🩺",t:"Diagnóstico",d:"Problema al azar de toda la lista: hongos, bacterias, virus, plagas, nutrientes, agua y clima"},
+ {id:"trat",e:"💊",t:"Tratamiento",d:"Qué producto de la hoja CEM sirve, o qué manejo dicen los libros"},
+ {id:"rot",e:"🔄",t:"Resistencia",d:"Semáforo de riesgo y códigos FRAC/IRAC"},
+ {id:"nut",e:"🧪",t:"Nutrientes y agua",d:"Deficiencias, excesos, árbol de diagnóstico e interacciones"},
+ {id:"bio",e:"🐞",t:"Plagas y cultivos",d:"Enemigos naturales y problemas de tomate y ají"},
  {id:"mix",e:"🎯",t:"Mixto",d:"Todo junto; repite lo que más fallas"}
 ];
 const RANKS=[[0,"Aprendiz"],[100,"Ayudante de vivero"],[300,"Técnico"],[600,"Ingeniero"],[1000,"Doctor de Cultivos"]];
@@ -583,7 +743,7 @@ function home(){
   <div class="sub">${rk.next?`Siguiente: ${esc(rk.next[1])} (${rk.next[0]} XP)`:"¡Rango máximo!"}</div></div>
   ${MODES.map(m=>`<button class="btn" onclick="start('${m.id}')"><div class="mode"><span class="e">${m.e}</span><div><b>${m.t}</b><small>${m.d}${store.best[m.id]!=null?` · récord ${store.best[m.id]}/10`:""}</small></div></div></button>`).join("")}
   <button class="btn ghost" onclick="BK.sec='arb';TP=['s0'];book()">🌳 Árbol de diagnóstico (herramienta)</button>
-  <button class="btn ghost" onclick="book()">📖 Libro de consulta (la tabla completa)</button>
+  <button class="btn ghost" onclick="BK.sec='prob';book()">📖 Libro: problemas y productos</button>
   <div class="foot">Juego educativo basado en la lista de referencia de CEM Seeds. No sustituye la etiqueta del producto ni a un técnico: antes de aplicar cualquier pesticida revisa en la etiqueta el uso, la dosis y la frecuencia. Las dosis son las de la lista y pueden haberse leído mal de una foto: verifícalas. Los síntomas de deficiencias son orientativos; confírmalos con un análisis foliar o de sustrato. Códigos y riesgo de resistencia según listas FRAC/IRAC: verifícalos, pueden cambiar.</div>`;
 }
 function start(mode){
@@ -608,7 +768,7 @@ function ans(i){
   if(ok){G.right++;G.streak++;G.best=Math.max(G.best,G.streak);G.score+=100+Math.min(G.streak-1,5)*20;store.weak[q.key]=Math.max(0,(store.weak[q.key]||0)-1);}
   else{G.streak=0;store.weak[q.key]=Math.min(3,(store.weak[q.key]||0)+1);G.wrong.push(q);try{navigator.vibrate&&navigator.vibrate(120);}catch(e){}}
   G.i++;save();
-  $("#fb").innerHTML=`<div class="fb">${ok?"✅ <b>¡Correcto!</b>":"❌ <b>Casi.</b>"}<br>${q.explain}<br>${(()=>{const kk=q.key.split("|");return (kk[0]==="nut"||kk[0]==="diag"?gal(kk[1]):SECS.some(s=>s.id===kk[0])?gal(kk[0]):"")+(kk[0]==="nut"?photoNut(kk[1]):kk[0]==="diag"?photoLink(kk[1]):SECS.some(s=>s.id===kk[0])?photoLink(kk[0]):"");})()}</div><button class="btn main" onclick="next()">${G.i>=G.n?"Ver resultado":"Siguiente"}</button>`;
+  $("#fb").innerHTML=`<div class="fb">${ok?"✅ <b>¡Correcto!</b>":"❌ <b>Casi.</b>"}<br>${q.explain}${ctxFor(q.key)}<br>${(()=>{const kk=q.key.split("|");if(kk[0]==="dx"||kk[0]==="ctl"){const p=PBY[kk[1]];return p?gal(p.gal)+photoP(p.id):"";}return (kk[0]==="nut"||kk[0]==="diag"?gal(kk[1]):SECS.some(s=>s.id===kk[0])?gal(kk[0]):"")+(kk[0]==="nut"?photoNut(kk[1]):kk[0]==="diag"?photoLink(kk[1]):SECS.some(s=>s.id===kk[0])?photoLink(kk[0]):"");})()}</div><button class="btn main" onclick="next()">${G.i>=G.n?"Ver resultado":"Siguiente"}</button>`;
   window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"});
 }
 function finish(){
@@ -627,7 +787,7 @@ function finish(){
 }
 
 /* ===================== LIBRO ===================== */
-let BK={sec:"bot",q:""};
+let BK={sec:"prob",q:""};
 function book(){
   $("#app").innerHTML=`<div class="top"><button class="chip" onclick="home()">← Inicio</button><b>📖 Libro</b></div>
   <div class="chips" id="chips"></div>
@@ -638,11 +798,13 @@ function book(){
 const prodCard=(r,q)=>`<div class="card row"><b>${esc(r.com)}</b>${q?` <span class="sub">· ${esc(r.sec.short)}</span>`:""}<br><span class="sub">${esc(r.ing)}</span><div><span class="tag">Grupo: ${esc(r.grp||"—")}</span>${tagMoa(r)}<span class="tag">${esc(r.mod)}</span><span class="tag">Dosis: ${esc(r.dos)}</span></div></div>`;
 const nutCard=n=>`<div class="card row"><b>${n.e} ${esc(n.name)}</b><div><span class="tag">${esc(n.g)}</span>${n.w?`<span class="tag">Primero en: ${esc(n.w.toLowerCase())}</span>`:""}</div><div class="symp" style="margin-top:8px">${n.symp.map(esc).join("<br>")}</div><div class="sub">${esc(n.tip)}</div>${gal(n.id)}${photoNut(n.id)}</div>`;
 function bookList(){
-  const chips=SECS.map(s=>[s.id,s.e+" "+s.short]).concat([["nma","🧪 Macro"],["nmi","🔬 Micro"],["nag","💧 Agua"],["arb","🌳 Árbol"],["int","🔗 Interacciones"],["bio","🐞 Enemigos"],["hort","🍅 Hortalizas"]]);
+  const chips=[["prob","🩺 Problemas"]].concat(SECS.map(s=>[s.id,s.e+" "+s.short])).concat([["nma","🧪 Macro"],["nmi","🔬 Micro"],["nag","💧 Agua"],["arb","🌳 Árbol"],["int","🔗 Interacciones"],["bio","🐞 Enemigos"],["hort","🍅 Hortalizas"]]);
   $("#chips").innerHTML=chips.map(c=>`<button class="chip ${BK.sec===c[0]?"on":""}" onclick="BK.sec='${c[0]}';book()">${esc(c[1])}</button>`).join("");
   const q=BK.q.trim().toLowerCase();let html="";
   if(q){
     html=NUT.filter(n=>n.name.toLowerCase().includes(q)).map(nutCard).join("")+ALL.filter(r=>(r.com+" "+r.ing+" "+r.grp).toLowerCase().includes(q)).map(r=>prodCard(r,true)).join("");
+  }else if(BK.sec==="prob"){
+    html=probView();
   }else if(BK.sec==="arb"){
     html=treeHTML();
   }else if(BK.sec==="int"){
